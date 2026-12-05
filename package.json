@@ -10,7 +10,7 @@
     "agent": "node --env-file-if-exists=.env scripts/demo-agent.mjs"
   },
   "engines": {
-    "node": ">=22.5"
+    "node": "22.x"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

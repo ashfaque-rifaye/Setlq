@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const file = process.env.DB_FILE || path.join(process.cwd(), 'data', 'setlq.db');
+const file = process.env.DB_FILE || (process.env.VERCEL ? '/tmp/setlq.db' : path.join(process.cwd(), 'data', 'setlq.db'));
 fs.mkdirSync(path.dirname(file), { recursive: true });
 export const db = new DatabaseSync(file);
 db.exec(`

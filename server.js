@@ -854,6 +854,8 @@ app.get('/api/config', (req, res) => { const pk = (process.env.STRIPE_PUBLISHABL
 app.use((err, req, res, next) => { console.error(err); res.status(500).json({ error: 'server_error', message: err.message }); });
 
 const port = Number(process.env.PORT || 4242);
-await billing.ensureCatalog();
+await billing.ensureCatalog().catch((e) => { if (!process.env.VERCEL) throw e; console.error("Stripe catalog:", e.message); });
 await billing.ensureWebhook(PUBLIC_URL && !/localhost|127\.0\.0\.1/.test(PUBLIC_URL) ? PUBLIC_URL : '').catch((e) => console.error('webhook setup:', e.message));
-app.listen(port, () => console.log(`Setlq on http://localhost:${port}  (Stripe catalog ready, webhook ${billing.webhookSecret() ? 'on' : 'not set'}, AI ${aiState.ok ? 'on' : 'fallback'})`));
+if (!process.env.VERCEL) app.listen(port, () => console.log(`Setlq on http://localhost:${port}  (Stripe catalog ready, webhook ${billing.webhookSecret() ? 'on' : 'not set'}, AI ${aiState.ok ? 'on' : 'fallback'})`));
+
+export default app;
