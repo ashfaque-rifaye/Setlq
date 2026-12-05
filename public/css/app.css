@@ -226,3 +226,20 @@ footer { border-top: 1px solid var(--border); margin-top: 80px; padding: 28px 0;
   .table th, .table td { padding: 10px 8px; }
 }
 @media (max-width: 640px) { .math { font-size: 12px; } .math .row2 { gap: 10px; } .math .row2 span:last-child { white-space: nowrap; } }
+
+/* Loading screen: the coin assembles band by band, then the page fades in. */
+.splash { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: var(--bg); transition: opacity .5s ease, visibility .5s; }
+.splash:not(.first) { animation: splash-late .25s .25s both; }
+.splash.out { opacity: 0; visibility: hidden; pointer-events: none; animation: none; }
+.splash-in { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.splash svg { overflow: visible; filter: drop-shadow(0 10px 30px rgba(255,255,255,.08)); }
+.splash path { fill: url(#setlq-splash-chrome); animation: splash-band .75s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 75ms); }
+[data-theme="light"] .splash path { fill: #0A0A0A; }
+[data-theme="light"] .splash svg { filter: none; }
+.splash b { font: 600 24px/1 Inter, system-ui, sans-serif; letter-spacing: -.02em; color: var(--text); animation: splash-up .5s .5s both; }
+.splash-bar { position: relative; width: 120px; height: 2px; border-radius: 2px; overflow: hidden; background: var(--border2); animation: splash-up .4s .6s both; }
+.splash-bar::after { content: ''; position: absolute; inset: 0; width: 40%; background: var(--text); animation: splash-slide 1s .6s ease-in-out infinite; }
+@keyframes splash-band { from { transform: translateX(var(--dx)); opacity: 0; } }
+@keyframes splash-up { from { transform: translateY(6px); opacity: 0; } }
+@keyframes splash-slide { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+@keyframes splash-late { from { opacity: 0; } }

@@ -43,7 +43,7 @@ Built for the Stripe × The Product Folks **Make It Count** buildathon, Chennai,
 
 ## AI in Setlq
 
-Gemini does the AI work, with Claude as backup; without a working key, rule-based fallbacks run, and every result says which one made it.
+Gemini 3 Flash on Vertex AI does the AI work (Gemini 2.5 Flash takes over if it is slow), with Claude as backup; without a working key, rule-based fallbacks run, and every result says which one made it.
 
 | Where | What AI does |
 |---|---|
@@ -123,7 +123,7 @@ Ready-made connectors are in `public/connectors/`.
 
 ## Environment
 
-See `.env.example`. Stripe keys must be sandbox keys; the server refuses a live key. AI keys are optional: `GEMINI_API_KEY` (Gemini API), `ANTHROPIC_API_KEY` (backup). `AI_INPUT_USD_PER_MTOK`, `AI_OUTPUT_USD_PER_MTOK` and `AI_MARKUP` set the token metering.
+See `.env.example`. Stripe keys must be sandbox keys; the server refuses a live key. AI is optional. Gemini runs on Vertex AI with Google credentials (Vertex does not accept API keys): your gcloud login locally (`gcloud auth application-default login`), and on Vercel either workload identity (`GOOGLE_WIF_AUDIENCE`, `GOOGLE_SERVICE_ACCOUNT`) or `GOOGLE_SERVICE_ACCOUNT_JSON`. `GOOGLE_CLOUD_PROJECT` names the project. `GEMINI_API_KEY` (AI Studio) and `ANTHROPIC_API_KEY` are backups. `AI_INPUT_USD_PER_MTOK`, `AI_OUTPUT_USD_PER_MTOK` and `AI_MARKUP` set the token metering.
 
 ## Compliance
 

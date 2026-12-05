@@ -6,6 +6,34 @@ const MARK = '<span class="mark" aria-hidden="true"><svg width="30" height="30" 
 const SUN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
 const MOON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
 
+// Loading screen: the coin's six bands slide in, the name and a progress line follow, then the page shows.
+// The full version plays on the first page of a visit; later pages show it only if they load slowly.
+(function splash() {
+  let first = true;
+  try { first = !sessionStorage.getItem('setlq-splash'); sessionStorage.setItem('setlq-splash', '1'); } catch {}
+  const bands = MARK.match(/ d="([^"]+)"/)[1].split(/(?=M)/);
+  const grad = MARK.match(/<linearGradient[\s\S]*?<\/linearGradient>/)[0].replace('setlq-chrome', 'setlq-splash-chrome');
+  const el = document.createElement('div');
+  el.className = 'splash' + (first ? ' first' : '');
+  el.setAttribute('role', 'status');
+  el.setAttribute('aria-label', 'Loading Setlq');
+  el.innerHTML = `<div class="splash-in"><svg width="88" height="88" viewBox="-10 -10 120 120" aria-hidden="true"><defs>${grad}</defs>${bands.map((d, i) => `<path d="${d}" style="--i:${i};--dx:${i % 2 ? 36 : -36}px"/>`).join('')}</svg><b>Setlq</b><i class="splash-bar"></i></div>`;
+  document.documentElement.appendChild(el);
+  const start = performance.now();
+  let gone = false;
+  const hide = () => {
+    if (gone) return;
+    gone = true;
+    // A later page that loaded before its splash faded in: remove it without a flash.
+    if (!first && performance.now() - start < 250) return el.remove();
+    el.classList.add('out');
+    setTimeout(() => el.remove(), 600);
+  };
+  const ready = () => setTimeout(hide, Math.max(0, (first ? 1200 : 0) - (performance.now() - start)));
+  if (document.readyState === 'complete') ready(); else addEventListener('load', ready, { once: true });
+  setTimeout(hide, 5000); // never hold a slow page back for long
+})();
+
 // The logged-in user (or null), fetched once per page.
 const session = fetch('/api/auth/me').then((r) => r.json()).catch(() => ({ user: null }));
 async function logout() {

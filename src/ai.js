@@ -3,12 +3,19 @@
 // Claude the backup; if neither key works, rule-based fallbacks keep the product running, and every
 // result says which one produced it.
 import Anthropic from '@anthropic-ai/sdk';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { TIERS, sectionTier } from './content.js';
 
 const FAST = process.env.CLAUDE_FAST_MODEL || 'claude-haiku-5-5';
 const SMART = process.env.CLAUDE_ANSWER_MODEL || 'claude-sonnet-5-5';
-const GEMINI_MODEL = (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
-const GEMINI_KEY = (process.env.GEMINI_API_KEY || process.env.VERTEX_API_KEY || '').trim();
+const GEMINI_MODEL = (process.env.GEMINI_MODEL || 'gemini-3-flash-preview').trim();
+// Takes over when the main model is slow, rate-limited or not offered in the project.
+const GEMINI_STEADY = (process.env.GEMINI_STEADY_MODEL || 'gemini-2.5-flash').trim();
+// A Gemini API (AI Studio) key is optional: Vertex AI does not accept API keys, only Google credentials.
+const GEMINI_KEY = (process.env.GEMINI_API_KEY || '').trim();
+const GOOGLE_PROJECT = (process.env.GOOGLE_CLOUD_PROJECT || 'ai-pro-developer').trim();
 // A primary Claude key and an optional backup; a rejected key switches to the next one.
 const keys = [process.env.ANTHROPIC_API_KEY, process.env.ANTHROPIC_API_KEY_2].map((k) => (k || '').trim()).filter(Boolean);
 // Pin the real API host so a shell-level base URL can't redirect this key.
@@ -16,23 +23,81 @@ const makeClient = (k) => (k ? new Anthropic({ apiKey: k, baseURL: 'https://api.
 let keyIndex = 0;
 let client = makeClient(keys[0]);
 
-export const aiState = { ok: !!(client || GEMINI_KEY), provider: GEMINI_KEY ? 'gemini' : 'claude', last_error: client || GEMINI_KEY ? null : 'No AI key is set', down_until: 0, gemini_down_until: 0 };
+// Google credentials for Gemini on Vertex AI: Vercel's own identity on the live site (workload identity
+// federation, no stored key), a service-account JSON on another host, or the machine's gcloud login.
+let googleAuth = null, vercelId = null, adcOk = null;
+const gcloudLogin = () => process.env.GOOGLE_APPLICATION_CREDENTIALS || path.join(process.env.APPDATA || path.join(os.homedir(), '.config'), 'gcloud', 'application_default_credentials.json');
+const googleReady = () => Boolean((process.env.GOOGLE_WIF_AUDIENCE && process.env.GOOGLE_SERVICE_ACCOUNT) || process.env.GOOGLE_SERVICE_ACCOUNT_JSON) || (!process.env.VERCEL && fs.existsSync(gcloudLogin()));
+async function googleClient() {
+  if (adcOk === false || !googleReady()) return null;
+  if (process.env.GOOGLE_WIF_AUDIENCE && process.env.GOOGLE_SERVICE_ACCOUNT) {
+    if (!vercelId) {
+      const { ExternalAccountClient } = await import('google-auth-library');
+      const { getVercelOidcToken } = await import('@vercel/functions/oidc');
+      vercelId = ExternalAccountClient.fromJSON({
+        type: 'external_account', audience: process.env.GOOGLE_WIF_AUDIENCE,
+        subject_token_type: 'urn:ietf:params:oauth:token-type:jwt', token_url: 'https://sts.googleapis.com/v1/token',
+        service_account_impersonation_url: `https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${process.env.GOOGLE_SERVICE_ACCOUNT}:generateAccessToken`,
+        scopes: ['https://www.googleapis.com/auth/cloud-platform'],
+        subject_token_supplier: { getSubjectToken: () => getVercelOidcToken() },
+      });
+    }
+    return vercelId;
+  }
+  try {
+    const { GoogleAuth } = await import('google-auth-library');
+    const json = process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
+    googleAuth ??= new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/cloud-platform'], ...(json ? { credentials: JSON.parse(json) } : {}) });
+    const c = await googleAuth.getClient();
+    adcOk = true;
+    return c;
+  } catch { adcOk = false; return null; }
+}
+
+export const aiState = { ok: !!(client || GEMINI_KEY || googleReady()), provider: client && !GEMINI_KEY && !googleReady() ? 'claude' : 'gemini', last_error: client || GEMINI_KEY || googleReady() ? null : 'No AI credentials are set', down_until: 0, gemini_down_until: 0 };
 
 // Token usage of each model reply, keyed by the reply text, so callers can meter it.
 const lastUsage = new Map();
 const usageOf = (text) => { const u = lastUsage.get(text); lastUsage.delete(text); return u || null; };
 
-async function askGemini(system, prompt, max_tokens) {
-  if (!GEMINI_KEY || Date.now() < aiState.gemini_down_until) throw new Error('Gemini unavailable');
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
-    method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': GEMINI_KEY },
-    body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: Math.max(max_tokens, 1024), temperature: 0.2 } }),
+// One Gemini request: Vertex AI with Google credentials first, then the Gemini API with a key.
+async function geminiCall(model, body) {
+  const google = await googleClient();
+  if (google) {
+    try {
+      const r = await google.request({
+        url: `https://aiplatform.googleapis.com/v1/projects/${GOOGLE_PROJECT}/locations/global/publishers/google/models/${model}:generateContent`,
+        method: 'POST', headers: { 'x-goog-user-project': GOOGLE_PROJECT }, data: body, timeout: 25000,
+      });
+      return r.data;
+    } catch (e) {
+      if (!GEMINI_KEY) throw new Error(`Vertex ${e?.response?.status || ''}: ${e?.response?.data?.error?.message || e.message}`);
+    }
+  }
+  if (!GEMINI_KEY) throw new Error('No Google credentials or Gemini API key');
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': GEMINI_KEY }, body: JSON.stringify(body),
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) { if ([401, 403].includes(r.status)) aiState.gemini_down_until = Date.now() + 120_000; throw new Error(`Gemini ${r.status}: ${j.error?.message || 'error'}`); }
-  const text = (j.candidates?.[0]?.content?.parts || []).map((x) => x.text || '').join('').trim();
+  if (!r.ok) throw new Error(`Gemini ${r.status}: ${j.error?.message || 'error'}`);
+  return j;
+}
+async function askGemini(system, prompt, max_tokens) {
+  if (Date.now() < aiState.gemini_down_until) throw new Error('Gemini paused after an auth error');
+  const body = (model) => ({
+    systemInstruction: { parts: [{ text: system }] },
+    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    // Gemini 3 thinks from the same token budget as the answer: keep thinking low and leave room for both.
+    generationConfig: { maxOutputTokens: Math.max(max_tokens, 1024) + 2000, temperature: 0.2, ...(/gemini-3/.test(model) ? { thinkingConfig: { thinkingLevel: 'LOW' } } : {}) },
+  });
+  let model = GEMINI_MODEL, j;
+  try { j = await geminiCall(model, body(model)); } catch (e) {
+    if (/ (401|403):/.test(e.message)) { aiState.gemini_down_until = Date.now() + 120_000; throw e; }
+    model = GEMINI_STEADY; j = await geminiCall(model, body(model));
+  }
+  const text = (j.candidates?.[0]?.content?.parts || []).filter((x) => !x.thought).map((x) => x.text || '').join('').trim();
   if (!text) throw new Error('Gemini returned no text');
-  lastUsage.set(text, { model: GEMINI_MODEL, input_tokens: j.usageMetadata?.promptTokenCount || 0, output_tokens: j.usageMetadata?.candidatesTokenCount || 0 });
+  lastUsage.set(text, { model, input_tokens: j.usageMetadata?.promptTokenCount || 0, output_tokens: j.usageMetadata?.candidatesTokenCount || 0 });
   return text;
 }
 async function askClaude(model, system, prompt, max_tokens) {
