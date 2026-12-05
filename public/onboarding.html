@@ -31,6 +31,7 @@
   <div class="head">
     <div class="kicker" id="kick">Set up</div>
     <h1 id="title"></h1>
+    <div class="jmap" id="jmap" aria-label="Where you are"></div>
   </div>
   <ol class="steps-bar" id="bar"></ol>
   <div class="layout">
@@ -138,7 +139,7 @@ function agentStep() {
     el.innerHTML = `<div class="kicker">Step 6 · First paid crawl</div><h2>Crawl a paid page</h2>
       <p class="muted">This calls the real API with your account: Harbourline Freight (UAE) sells its weekly rate card to agents at $0.020 per crawl. You'll see every check, then the receipt.</p>
       <div class="term" id="out" style="min-height:180px"><span class="d">GET /v1/crawl?url=${esc(url)}</span></div>
-      <div class="row"><button class="btn" id="try" type="button">Make a paid crawl</button><button class="btn ghost" id="done" type="button">Open agent console</button></div>`;
+      <div class="row"><button class="btn" id="try" type="button">Make a paid crawl</button><button class="btn ghost" id="done" type="button">Open Builder console</button></div>`;
     $('try').onclick = async () => {
       $('try').disabled = true;
       const r = await post(`/v1/crawl?url=${encodeURIComponent(url)}`, null, 'GET', { 'setlq-purpose': 'search' });
@@ -228,7 +229,7 @@ app.use(setlq({ siteId: '${esc(site.id)}', siteKey: process.env.SETLQ_SITE_KEY, 
     el.innerHTML = `<div class="kicker">Step 5 · Go live</div><h2>Send a bot and watch it get stopped</h2>
       <p class="muted">This sends GPTBot without a key to <span class="mono">${esc(site.domain)}${esc(path)}</span> through the Setlq gate, exactly as your connector would.</p>
       <div class="term" id="out" style="min-height:150px"><span class="d">Press the button.</span></div>
-      <div class="row"><button class="btn ghost" id="bot" type="button">Send GPTBot without a key</button><button class="btn" id="done" type="button">Open site console</button></div>
+      <div class="row"><button class="btn ghost" id="bot" type="button">Send GPTBot without a key</button><button class="btn" id="done" type="button">Open Creator console</button></div>
       <p class="muted" style="font-size:13px">Agents find your prices at <a class="mono" href="/v1/sites/${esc(site.id)}/llms.txt" target="_blank" rel="noopener">/v1/sites/${esc(site.id)}/llms.txt</a></p>`;
     $('bot').onclick = async () => {
       const r = await post('/api/site/test', { path, ua: 'GPTBot/1.2' });
@@ -248,6 +249,9 @@ async function draw() {
   if (!S.user) return (location.href = '/login?next=/onboarding');
   const owner = S.user.role === 'site';
   $('kick').textContent = owner ? `Set up your site · ${S.user.company || ''}` : `Set up your agent · ${S.user.company || S.user.name}`;
+  // The whole journey, so it's clear what comes after setup.
+  const after = owner ? ['Connect', 'Price', 'Agent traffic', 'Earnings', 'Get paid'] : ['Fund', 'Limits', 'Crawl', 'Usage', 'Billing'];
+  $('jmap').innerHTML = `<span class="done">✓ Signed in</span><i>→</i><span class="cur">Guided setup · now</span><i>→</i><span>${owner ? 'Creator' : 'Builder'} console: ${after.join(' · ')}</span>`;
   $('title').innerHTML = owner ? 'Start charging <span class="sheen">the bots that crawl you.</span>' : 'Two minutes to your <span class="sheen">first paid crawl.</span>';
   step = Number(localStorage.getItem(posKey()) || 1);
   if (owner && !S.site) step = 1;

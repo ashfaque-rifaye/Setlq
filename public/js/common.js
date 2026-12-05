@@ -156,7 +156,7 @@ function countTo(el, to, fmt = (v) => v.toFixed(0), ms = 700) {
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
   const seen = new WeakSet();
   const scan = () => document.querySelectorAll('main .card, main .stat, main h1, main h2, [data-reveal]').forEach((el) => {
-    if (el.closest('.auth')) return;
+    if (el.closest('.auth, .cx')) return;
     if (seen.has(el)) return; seen.add(el);
     const sib = el.parentElement ? [...el.parentElement.children].indexOf(el) : 0;
     el.style.setProperty('--d', `${Math.min(sib, 6) * 70}ms`);

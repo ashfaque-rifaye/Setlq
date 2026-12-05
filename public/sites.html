@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Site console · Setlq</title>
+<title>Creator console · Setlq</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
@@ -16,13 +16,6 @@
   .math .row2:last-child { border-bottom: 0; font-weight: 700; }
   .yes { font: 600 11px 'JetBrains Mono', monospace; }
   textarea { width: 100%; font: inherit; font-size: 13.5px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border2); background: var(--input, transparent); color: var(--text); resize: vertical; }
-  .head { padding: 44px 0 26px; display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; align-items: end; }
-  .head h1 { font-size: clamp(34px, 4.4vw, 54px); line-height: 1.04; }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 18px; }
-  .stats .card { padding: 18px; }
-  .layout { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
-  .main { flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
-  .side { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
   .table select, .table input { min-height: 36px; padding: 4px 8px; font-size: 13px; border-radius: 9px; width: auto; }
   .bar { height: 8px; border-radius: 99px; background: var(--tint); overflow: hidden; }
   .bar i { display: block; height: 100%; background: var(--text); border-radius: 99px; transition: width .8s cubic-bezier(.2,.8,.2,1); }
@@ -37,7 +30,12 @@
   .switch input:checked + span { background: var(--text); }
   .switch input:checked + span::after { transform: translateX(18px); background: var(--bg); }
   .switch input:focus-visible + span { outline: 2px solid var(--text); outline-offset: 2px; }
-  .prices { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .prices { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: end; }
+  .kv2 { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .kv2:last-child { border-bottom: 0; }
+  .kv2 b { font: 600 15px 'JetBrains Mono', monospace; }
+  .feed { max-height: 560px; overflow: auto; }
+  [hidden] { display: none !important; }
   .check { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; padding: 6px 0; animation: rise .35s ease-out both; }
   .check b { flex: none; width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; border: 1.5px solid var(--text); }
   .check.ok b { background: var(--text); color: var(--bg); }
@@ -46,11 +44,12 @@
 </head>
 <body>
 <header id="nav"></header>
-<main class="wrap">
-  <div class="head">
+<main class="wrap cx">
+  <div class="cx-head">
     <div>
-      <div class="kicker" id="kick">Site console</div>
-      <h1>Charge AI agents for<br><span class="sheen">the pages you choose.</span></h1>
+      <div class="kicker" id="kick">Creator console</div>
+      <h1>Price it. Gate it. <span class="sheen">Get paid.</span></h1>
+      <p>Five steps: connect your site, choose what agents pay for, watch them arrive, see earnings, then get paid. Tap any step to open it.</p>
     </div>
     <div class="row">
       <span class="pill"><span class="dot"></span><span id="connPill">Connector</span></span>
@@ -65,23 +64,21 @@
   </div>
 
   <div id="console">
-  <div class="stats">
-    <div class="card stat"><div class="l">Revenue from AI agents</div><div class="v" id="s-rev">$0.000</div></div>
-    <div class="card stat"><div class="l">Paid crawls</div><div class="v" id="s-pages">0</div></div>
-    <div class="card stat"><div class="l">Cited answers sold</div><div class="v" id="s-ans">0</div></div>
-    <div class="card stat"><div class="l">402: bots asked to pay</div><div class="v" id="s-blocked">0</div></div>
-    <div class="card stat"><div class="l">403: refused by licence or rules</div><div class="v" id="s-denied">0</div></div>
-    <div class="card stat"><div class="l">Revenue from abroad</div><div class="v" id="s-abroad">0%</div></div>
+  <div class="sum">
+    <div><span class="l">Earned from AI agents</span><span class="v" id="s-rev">$0.000</span><span class="s" id="sumRevNote">Before the 20% Setlq fee</span></div>
+    <div><span class="l">Paid crawls</span><span class="v" id="s-pages">0</span><span class="s" id="sumPagesNote">plus cited answers</span></div>
+    <div><span class="l">Bots asked to pay (402)</span><span class="v" id="s-blocked">0</span><span class="s" id="sumBlockedNote">unpaid requests stopped</span></div>
+    <div><span class="l">Your next payout</span><span class="v" id="sumPayout">$0.000</span><span class="s" id="sumPayoutNote">Stripe Connect</span></div>
   </div>
 
-  <div class="layout">
-    <div class="main">
-      <div class="card grid">
-        <div class="row" style="justify-content:space-between">
-          <div><div class="kicker">1 · Connect your site</div><div class="muted" style="font-size:13px;margin-top:4px">The connector runs on your server. People pass straight through; AI agents are checked and charged by Setlq before your page is served.</div></div>
-          <button class="btn ghost small" id="verifyBtn" type="button">Check connector</button>
-        </div>
-        <div class="status" id="connStatus"><i></i><span id="connText">…</span><em id="connWhen"></em></div>
+  <ol class="journey" id="journey" role="tablist" aria-label="Your journey" style="--n:5"></ol>
+
+  <!-- 1 · Connect -->
+  <section class="panel" data-step="connect" hidden>
+    <div class="panel-head"><span class="k">Step 1 · Connect</span><h2>Put Setlq in front of your pages</h2><p>The connector runs on your server. People pass straight through; AI agents are checked and charged before your page is served.</p></div>
+    <div class="pgrid">
+      <div class="card grid wide">
+        <div class="row" style="justify-content:space-between"><div class="status" id="connStatus" style="flex:1;min-width:260px"><i></i><span id="connText">…</span><em id="connWhen"></em></div><button class="btn ghost small" id="verifyBtn" type="button">Check connector</button></div>
         <div class="row"><span class="muted" style="font-size:13px">Site id</span><code class="mono" id="siteId"></code><span class="muted" style="font-size:13px">Site key</span><code class="mono" id="keyHint">—</code><button class="btn ghost small" id="keyBtn" type="button">New site key</button></div>
         <div class="keybox" id="newKey" hidden></div>
         <div class="tabs" role="tablist" aria-label="Connector">
@@ -92,17 +89,20 @@
         <pre class="term code" id="snippet"></pre>
         <div class="row" style="font-size:13px"><a class="mono" id="dl" href="/connectors/setlq-express.js" download>Download connector</a><span class="muted">Keep the site key on your server; never in page code.</span></div>
       </div>
-
       <div class="card grid">
-        <div class="row" style="justify-content:space-between"><div><div class="kicker">AI setup from your own site</div><div class="muted" style="font-size:13px;margin-top:4px">Paste your terms of use and some URLs. AI drafts the licence, which uses you allow, and the paid paths with tiers. You review and apply.</div></div><span class="pill" id="aiProv">AI</span></div>
-        <div class="two-col"><div><label for="aiTerms">Terms of use (paste)</label><textarea id="aiTerms" rows="5" placeholder="e.g. Content may be quoted with attribution. Use of content to train machine learning models is prohibited."></textarea></div>
-          <div><label for="aiUrls">Some of your URLs (one per line)</label><textarea id="aiUrls" rows="5" placeholder="https://yoursite.com/rates/jebel-ali-chennai&#10;https://yoursite.com/research/q4-outlook&#10;https://yoursite.com/blog/hello"></textarea></div></div>
-        <button class="btn small" id="aiDraft" type="button" style="justify-self:start">Draft my setup with AI</button>
-        <div id="aiDraftOut" hidden></div>
+        <span class="kicker">How agents find your prices</span>
+        <div class="grid" style="gap:6px;font-size:14px" id="disco"></div>
       </div>
+    </div>
+    <div class="next-step"><span>Next: choose which pages agents pay for, and how much.</span><button class="btn small" data-go="price" type="button">Set prices →</button></div>
+  </section>
 
-      <div class="card grid">
-        <div><div class="kicker">2 · Pages agents pay for</div><div class="muted" style="font-size:13px;margin-top:4px">Each rule matches a path. The most specific rule wins; turn one off and those pages are free for agents again.</div></div>
+  <!-- 2 · Price -->
+  <section class="panel" data-step="price" hidden>
+    <div class="panel-head"><span class="k">Step 2 · Price</span><h2>Choose what agents pay for</h2><p>Add a rule per path; everything else stays free. You set every price and what agents may use your pages for.</p></div>
+    <div class="pgrid">
+      <div class="card grid wide">
+        <span class="kicker">Paid paths</span>
         <div class="scroll"><table class="table"><thead><tr><th>Path</th><th>Tier</th><th>Price per crawl</th><th>Charge</th><th></th></tr></thead><tbody id="rules"></tbody></table></div>
         <form class="row" id="ruleForm">
           <div style="flex:2 1 200px"><label for="rPat">Path</label><input id="rPat" placeholder="/pricing or /research/*" required></div>
@@ -116,60 +116,127 @@
         </form>
         <div id="testOut" hidden></div>
       </div>
-
       <div class="card grid">
-        <div class="row" style="justify-content:space-between">
-          <div><div class="kicker">3 · Your prices and licence</div><div class="muted" style="font-size:13px;margin-top:4px">You set every price. Agents see them in your llms.txt before they crawl.</div></div>
-          <button class="btn ghost small" id="suggestBtn" type="button">Suggest tiers</button>
-        </div>
+        <div class="row" style="justify-content:space-between"><span class="kicker">Prices and licence</span><button class="btn ghost small" id="suggestBtn" type="button">Suggest tiers</button></div>
         <div class="prices" id="prices"></div>
         <div><label>Agents may use your pages for</label><div class="grid" style="gap:10px" id="policy"></div></div>
         <div><label for="licence">Licence shown to agents</label><input id="licence" maxlength="200"></div>
         <button class="btn" id="saveBtn" type="button" style="justify-self:start">Save prices and licence</button>
       </div>
-
       <div class="card grid">
-        <div class="kicker">Top paid pages</div>
-        <div class="scroll"><table class="table"><thead><tr><th>URL</th><th>Crawls</th><th>Revenue</th></tr></thead><tbody id="top"></tbody></table></div>
-        <div class="kicker" style="margin-top:6px">Revenue by tier</div>
-        <div id="tiers" class="grid" style="gap:12px"></div>
+        <div class="row" style="justify-content:space-between"><span class="kicker"><span data-ai></span> Set up from your own site</span><span class="pill" id="aiProv">AI</span></div>
+        <p class="muted" style="margin:0;font-size:13px">Paste your terms and a few URLs. AI drafts the licence, allowed uses and paid paths. You review, then apply.</p>
+        <div><label for="aiTerms">Terms of use (paste)</label><textarea id="aiTerms" rows="4" placeholder="e.g. Content may be quoted with attribution. Training machine learning models is prohibited."></textarea></div>
+        <div><label for="aiUrls">Some of your URLs (one per line)</label><textarea id="aiUrls" rows="3" placeholder="https://yoursite.com/rates/jebel-ali-chennai&#10;https://yoursite.com/research/q4-outlook"></textarea></div>
+        <button class="btn small" id="aiDraft" type="button" style="justify-self:start">Draft my setup with AI</button>
+        <div id="aiDraftOut" hidden></div>
       </div>
     </div>
+    <div class="next-step"><span>Next: watch agents arrive and pay.</span><button class="btn small" data-go="traffic" type="button">Agent traffic →</button></div>
+  </section>
 
-    <div class="side">
-      <div class="card grid">
-        <div class="row" style="justify-content:space-between"><span class="kicker">Get paid · Stripe Connect</span><span class="pill" id="cxPill">Not connected</span></div>
-        <div class="math" id="cxMath"></div>
-        <div class="row" style="gap:8px"><button class="btn small" id="cxOnboard" type="button">Connect Stripe account</button><button class="btn ghost small" id="cxPay" type="button">Pay out now</button></div>
-        <div class="muted" style="font-size:12.5px" id="cxNote">Your earnings go to your own Stripe account (Connect, Express onboarding). Setlq keeps a 20% platform fee.</div>
-      </div>
+  <!-- 3 · Traffic -->
+  <section class="panel" data-step="traffic" hidden>
+    <div class="panel-head"><span class="k">Step 3 · Agent traffic</span><h2>Every AI request, as it happens</h2><p>Each request is paid, asked to pay (402), or refused by your licence or the agent's own rules (403).</p></div>
+    <div class="pgrid">
       <div class="card grid">
         <div class="row" style="justify-content:space-between"><span class="kicker">Live crawls</span><span class="pill"><span class="dot"></span>live</span></div>
         <div class="feed" id="feed"></div>
       </div>
-      <div class="card grid">
-        <div class="row" style="justify-content:space-between"><span class="kicker">Where agents pay from</span><span class="pill" id="siteCountry"></span></div>
-        <div id="countries" class="grid" style="gap:8px"></div>
-        <p class="muted" style="font-size:13px;margin:0">Agents abroad pay by card in their own currency (Stripe Adaptive Pricing); prices are set in USD. Checkout collects the buyer's name and billing address for cross-border rules.</p>
-      </div>
-      <div class="card grid">
-        <span class="kicker">How agents find your prices</span>
-        <div class="grid" style="gap:6px;font-size:14px" id="disco"></div>
-      </div>
-      <div class="card grid">
-        <div class="kicker">Paying agents</div>
-        <div id="agents" class="grid" style="gap:8px"></div>
+      <div class="grid" style="gap:18px">
+        <div class="card grid">
+          <span class="kicker">At a glance</span>
+          <div class="kv2"><span>Cited answers sold</span><b id="s-ans">0</b></div>
+          <div class="kv2"><span>Refused by licence or rules (403)</span><b id="s-denied">0</b></div>
+          <div class="kv2"><span>Revenue from abroad</span><b id="s-abroad">0%</b></div>
+        </div>
+        <div class="card grid">
+          <span class="kicker">Paying agents</span>
+          <div id="agents" class="grid" style="gap:8px"></div>
+        </div>
+        <div class="card grid">
+          <div class="row" style="justify-content:space-between"><span class="kicker">Where agents pay from</span><span class="pill" id="siteCountry"></span></div>
+          <div id="countries" class="grid" style="gap:8px"></div>
+          <p class="muted" style="font-size:12.5px;margin:0">Agents abroad pay by card in their own currency (Stripe Adaptive Pricing).</p>
+        </div>
       </div>
     </div>
-  </div>
+    <div class="next-step"><span>Next: which pages earn the most.</span><button class="btn small" data-go="earnings" type="button">Earnings →</button></div>
+  </section>
+
+  <!-- 4 · Earnings -->
+  <section class="panel" data-step="earnings" hidden>
+    <div class="panel-head"><span class="k">Step 4 · Earnings</span><h2>What your pages earn</h2><p>Revenue per page and per price tier, from paid crawls and cited answers.</p></div>
+    <div class="pgrid">
+      <div class="card grid">
+        <span class="kicker">Top paid pages</span>
+        <div class="scroll"><table class="table"><thead><tr><th>URL</th><th>Crawls</th><th>Revenue</th></tr></thead><tbody id="top"></tbody></table></div>
+      </div>
+      <div class="card grid">
+        <span class="kicker">Revenue by tier</span>
+        <div id="tiers" class="grid" style="gap:12px"></div>
+      </div>
+    </div>
+    <div class="next-step"><span>Next: send your earnings to your own Stripe account.</span><button class="btn small" data-go="payout" type="button">Get paid →</button></div>
+  </section>
+
+  <!-- 5 · Get paid -->
+  <section class="panel" data-step="payout" hidden>
+    <div class="panel-head"><span class="k">Step 5 · Get paid</span><h2>Payouts to your Stripe account</h2><p>Earnings go to your own Stripe account through Stripe Connect. Setlq keeps a 20% platform fee.</p></div>
+    <div class="pgrid">
+      <div class="card grid">
+        <div class="row" style="justify-content:space-between"><span class="kicker">Stripe Connect</span><span class="pill" id="cxPill">Not connected</span></div>
+        <div class="math" id="cxMath"></div>
+        <div class="row" style="gap:8px"><button class="btn small" id="cxOnboard" type="button">Connect Stripe account</button><button class="btn ghost small" id="cxPay" type="button">Pay out now</button></div>
+        <div class="muted" style="font-size:12.5px" id="cxNote">Express onboarding takes a few minutes. Payouts then land in your bank on Stripe's schedule.</div>
+      </div>
+      <div class="card grid">
+        <span class="kicker">How the money moves</span>
+        <ol class="flow">
+          <li><b>Agent pays per crawl</b><span>From its Setlq credit, at your price.</span></li>
+          <li><b>Setlq records it</b><span>A receipt per crawl and a Stripe meter event.</span></li>
+          <li><b>You get 80%</b><span>A Stripe transfer to your connected account.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="next-step"><span>That's the whole loop. Keep an eye on traffic.</span><button class="btn small" data-go="traffic" type="button">Back to traffic →</button></div>
+  </section>
   </div>
 </main>
-<footer><div class="wrap row" style="justify-content:space-between"><span>Setlq · Powered by Stripe · sandbox · test payments only</span><a href="/">Network overview →</a></div></footer>
+<footer><div class="wrap row" style="justify-content:space-between"><span>Setlq · Powered by Stripe · test mode</span><a href="/">Overview →</a></div></footer>
 
 <script>
 nav('/sites');
 const $ = (id) => document.getElementById(id);
-let S = null, T = {}, P = {}, conn = 'express';
+let S = null, T = {}, P = {}, conn = 'express', ST = null, PO = null, cur = null;
+// ---- the journey: five steps, each a tab with its own live status ----
+const STEP_IDS = ['connect', 'price', 'traffic', 'earnings', 'payout'];
+function paintJourney() {
+  if (!S) return;
+  const on = S.rules.filter((r) => r.enabled).length, c = PO?.connect || {};
+  const st = {
+    connect: [!!(S.connected || S.hosted), 'Connect', S.connected ? S.connector_label : S.hosted ? 'Hosted by Setlq' : 'Install the connector'],
+    price: [on > 0, 'Price', on ? `${on} paid path${on > 1 ? 's' : ''}` : 'Add paid paths'],
+    traffic: [!!ST && ST.pages_sold + ST.answers_sold + ST.blocked + ST.denied > 0, 'Agent traffic', ST ? `${ST.pages_sold + ST.answers_sold} paid · ${ST.blocked} × 402` : '…'],
+    earnings: [!!ST && ST.revenue_usd > 0, 'Earnings', ST ? `${money(ST.revenue_usd)} earned` : '…'],
+    payout: [!!(c.payouts_enabled || PO?.payouts?.length), 'Get paid', c.payouts_enabled ? 'Payouts on' : PO ? `${money(PO.net_usd)} due` : '…'],
+  };
+  $('journey').innerHTML = STEP_IDS.map((id, i) => { const [done, name, sub] = st[id];
+    return `<li><button type="button" role="tab" data-go="${id}" aria-selected="${cur === id}" class="${done ? 'done' : ''}"><span class="n">${done ? '✓' : i + 1}</span><b>${name}</b><small>${esc(sub)}</small></button></li>`; }).join('');
+}
+function show(id, scroll) {
+  if (!STEP_IDS.includes(id)) id = 'traffic';
+  cur = id;
+  document.querySelectorAll('.panel').forEach((p) => { p.hidden = p.dataset.step !== id; });
+  history.replaceState(null, '', `/sites#${id}`);
+  paintJourney();
+  const sel = document.querySelector(`#journey [data-go="${id}"]`);
+  if (sel && innerWidth < 960) sel.scrollIntoView({ block: 'nearest', inline: 'center' });
+  if (scroll) { const top = $('journey').getBoundingClientRect().top + scrollY - 80; if (scrollY > top) scrollTo({ top, behavior: 'smooth' }); }
+}
+document.addEventListener('click', (ev) => { const b = ev.target.closest('[data-go]'); if (b) show(b.dataset.go, true); });
+addEventListener('hashchange', () => { if (S) show(location.hash.slice(1), true); });
+document.querySelectorAll('[data-ai]').forEach((x) => (x.outerHTML = AI_STAR));
 const api = async (url, body, method = 'POST') => {
   const r = await fetch(url, { method, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   const b = await r.json().catch(() => ({}));
@@ -213,7 +280,7 @@ document.querySelectorAll('.tabs button').forEach((b) => b.onclick = async () =>
 });
 
 function paintSite() {
-  $('kick').textContent = `Site console · ${S.name} · ${S.domain}`;
+  $('kick').textContent = `Creator console · ${S.name} · ${S.domain}`;
   $('siteId').textContent = S.id;
   $('keyHint').textContent = S.hosted ? 'hosted by Setlq' : (S.key_hint || '—');
   $('keyBtn').hidden = S.hosted;
@@ -239,6 +306,7 @@ function paintSite() {
   $('disco').innerHTML = [`/v1/sites/${S.id}/llms.txt`, `/v1/sites/${S.id}`, '/.well-known/setlq.json', '/llms.txt'].map((u) => `<a class="mono" href="${u}" target="_blank" rel="noopener">${u}</a>`).join('');
   $('suggestBtn').hidden = !S.hosted;
   paintSnippet();
+  paintJourney();
 }
 async function ruleSave(id, body) { S = (await api(`/api/site/rules/${id}`, body, 'PUT')).site; paintSite(); toast('Rule saved: applies to the next crawl.'); }
 $('ruleForm').onsubmit = async (e) => {
@@ -316,6 +384,10 @@ async function loadPayouts() {
     $('cxPill').textContent = !c.connected ? 'Not connected' : c.payouts_enabled ? 'Payouts on' : c.details_submitted ? 'In review' : 'Finish onboarding';
     $('cxOnboard').textContent = c.connected ? 'Continue onboarding' : 'Connect Stripe account';
     $('cxOnboard').hidden = !!c.payouts_enabled;
+    PO = p;
+    $('sumPayout').textContent = money(p.net_usd, 3);
+    $('sumPayoutNote').textContent = c.payouts_enabled ? 'Payouts on · Stripe Connect' : c.connected ? 'Finish Stripe onboarding' : 'Connect Stripe to get paid';
+    paintJourney();
     if (p.payouts?.length) $('cxNote').textContent = `Last payout: ${money(p.payouts[0].net_mills / 1000, 2)} (transfer ${p.payouts[0].transfer}).`;
   } catch {}
 }
@@ -326,13 +398,13 @@ $('cxPay').onclick = async () => {
   try { const r = await api('/api/site/payout', {}); toast(`Paid out ${mills(r.net_mills, 2)} to your Stripe account (fee ${mills(r.fee_mills, 2)}).`, 6000); loadPayouts(); } catch (err) { $('cxNote').textContent = err.message; toast(err.message, 7000); }
 };
 loadPayouts();
-if (new URLSearchParams(location.search).get('connect')) { toast('Back from Stripe onboarding.'); history.replaceState(null, '', '/sites'); }
+if (new URLSearchParams(location.search).get('connect')) { toast('Back from Stripe onboarding.'); history.replaceState(null, '', '/sites#payout'); }
 
 async function load() {
   const me = await session;
   if (!me.site) { $('noSite').hidden = false; $('console').hidden = true; return; }
   const s = await (await fetch(`/api/stats?site=${encodeURIComponent(me.site.id)}`)).json();
-  T = s.tiers; P = s.purposes;
+  T = s.tiers; P = s.purposes; ST = s;
   if (!S || !document.activeElement || document.activeElement === document.body) { S = s.site; paintSite(); }
   countTo($('s-rev'), s.revenue_usd, (v) => `$${v.toFixed(3)}`);
   countTo($('s-pages'), s.pages_sold);
@@ -340,6 +412,10 @@ async function load() {
   countTo($('s-blocked'), s.blocked);
   countTo($('s-denied'), s.denied);
   countTo($('s-abroad'), s.cross_border.share * 100, (v) => `${v.toFixed(0)}%`);
+  $('sumPagesNote').textContent = `plus ${s.answers_sold} cited answers`;
+  $('sumBlockedNote').textContent = `${s.denied} more refused (403)`;
+  paintJourney();
+  if (!cur) { const want = location.hash.slice(1); show(STEP_IDS.includes(want) ? want : !(S.connected || S.hosted) ? 'connect' : !S.rules.some((r) => r.enabled) ? 'price' : 'traffic'); }
   $('countries').innerHTML = s.countries.map((c) => `<div class="row" style="justify-content:space-between;font-size:14px"><span>${flag(c.country)} ${c.country === '??' ? 'Unknown' : c.country}${c.country === S.country ? ' <span class="muted">(domestic)</span>' : ''} <span class="muted">· ${c.agents} agent${c.agents > 1 ? 's' : ''}${c.currencies ? ` · paid in ${esc(c.currencies)}` : ''}</span></span><span class="mono">${money(c.spent_usd)}</span></div>`).join('') || '<span class="muted" style="font-size:14px">No paying agents yet.</span>';
   $('top').innerHTML = s.top_pages.map((p, i) => `<tr style="--i:${i}"><td class="mono" style="font-size:12px">${esc(p.url.replace(/^https:\/\//, ''))}</td><td class="mono">${p.crawls}</td><td class="mono">${money(p.revenue_usd)}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">No paid crawls yet.</td></tr>';
   const max = Math.max(0.001, ...Object.values(s.by_tier).map((x) => x.revenue_usd));

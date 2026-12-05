@@ -3,32 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agent console · Setlq</title>
+<title>Builder console · Setlq</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 <link rel="stylesheet" href="/css/app.css">
 <script src="/js/common.js"></script>
 <style>
-  .head { padding: 44px 0 26px; display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; align-items: end; }
-  .head h1 { font-size: clamp(34px, 4.4vw, 54px); line-height: 1.04; }
-  .layout { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
-  .side { flex: 1 1 360px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
-  .main { flex: 999 1 560px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
-  .balance { font-size: 56px; font-weight: 650; letter-spacing: -.05em; font-variant-numeric: tabular-nums; line-height: 1; }
   .packs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .pack { flex-direction: column; min-height: 76px; gap: 2px; }
   .pack small { font-weight: 500; opacity: .75; font-size: 12px; }
   .kv { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
   .kv:last-child { border-bottom: 0; }
-  .kv span:last-child { font-family: 'JetBrains Mono', Consolas, monospace; text-align: right; }
+  .kv span:last-child { font-family: 'JetBrains Mono', Consolas, monospace; text-align: right; overflow-wrap: anywhere; }
   .keybox { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--border2); font-family: 'JetBrains Mono', Consolas, monospace; font-size: 13px; word-break: break-all; }
-  .hero-cube { width: 100%; aspect-ratio: 16/10; border-radius: 14px; background: var(--cube) center/cover; border: 1px solid var(--border); }
   pre.code { margin: 0; padding: 14px; border-radius: 12px; background: #050505; color: #E6E6E6; font-size: 12.5px; overflow-x: auto; border: 1px solid #1F1F1F; }
   [hidden] { display: none !important; }
-</style>
-<style>
-  .bgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 18px; }
   .modes, .plans { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); }
   .mode, .plan { text-align: left; display: grid; gap: 6px; align-content: start; padding: 14px; border-radius: 14px; border: 1px solid var(--border2); background: transparent; color: var(--text); font: inherit; cursor: pointer; transition: border-color .2s, transform .2s; }
   .mode span, .plan span { color: var(--muted); font-size: 12.5px; line-height: 1.45; }
@@ -40,112 +30,87 @@
   .ai-card ul { margin: 0; padding-left: 18px; font-size: 13px; color: var(--muted); }
   .scen { display: flex; flex-wrap: wrap; gap: 8px; }
   .hold { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border: 1px dashed var(--border2); border-radius: 12px; font-size: 13.5px; flex-wrap: wrap; }
+  .scroll.tall { max-height: 460px; overflow: auto; }
+  .scroll.tall thead th { position: sticky; top: 0; background: var(--flat); z-index: 1; }
+  .note { font-size: 12.5px; color: var(--muted); margin: 0; }
+  .task { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; }
+  .task input { flex: 1 1 280px; } .task select { flex: 0 0 auto; width: auto; }
 </style>
 </head>
 <body>
 <header id="nav"></header>
-<main class="wrap">
-  <div class="head">
+<main class="wrap cx">
+  <div class="cx-head">
     <div>
-      <div class="kicker">Agent console</div>
-      <h1>Buy the web<br><span class="sheen">one page at a time.</span></h1>
+      <div class="kicker" id="who">Builder console</div>
+      <h1>Fund it. Limit it. <span class="sheen">Let it crawl.</span></h1>
+      <p>Six steps: your account, credit, spending limits, a paid crawl, usage, then billing. Tap any step to open it.</p>
     </div>
-    <p class="muted" style="max-width:440px;margin:0">Start with $10 of free crawl credits, then prepay or go postpaid, on a plan that fits. Each site sets its own price. Your agent pays only inside the spending rules you set here.</p>
+    <span class="pill" id="planPill"><span class="dot"></span><span>No plan yet</span></span>
   </div>
 
-  <div class="card charged" style="margin-bottom:18px">
-    <div class="kicker">How you're charged</div>
-    <ol class="flow">
-      <li><b>1 · Crawl credits, then prepay or postpaid</b><span>$10 of free crawl credits at signup (a Stripe promotional credit grant), plus your plan's monthly credits. Then prepay with packs in Stripe Checkout, or go postpaid and pay one usage invoice a month.</span></li>
-      <li><b>2 · Crawl</b><span>Each paid page or answer is taken from your credit at the site's own price, often under one cent. Free paths cost nothing.</span></li>
-      <li><b>3 · Stay in limits</b><span>Every crawl is checked against your cap per crawl, daily budget and allowed purposes before any money moves.</span></li>
-      <li><b>4 · Proof</b><span>Each charge returns a receipt and a Stripe meter event. Credit grants pay the invoice first; postpaid usage beyond them is charged to your card.</span></li>
-    </ol>
+  <div class="sum">
+    <div><span class="l">Credit balance</span><span class="v" id="balance">$0.000</span><span class="s" id="balNote">Loading…</span></div>
+    <div><span class="l">Spent today</span><span class="v" id="sumSpent">$0.000</span><div class="bar"><i id="spentBar" style="width:0"></i></div><span class="s" id="spentPill">of today's budget</span></div>
+    <div><span class="l">How you pay</span><span class="v" id="sumMode">Prepaid</span><span class="s" id="sumModeNote">Credit first, then packs</span></div>
+    <div><span class="l">Card on file</span><span class="v" id="sumCard">None yet</span><span class="s" id="sumAuto">Auto top-up off</span></div>
   </div>
 
-  <section id="billing" class="bgrid" style="margin-bottom:18px">
-    <div class="card grid">
-      <div class="row" style="justify-content:space-between"><span class="kicker">How you pay</span><span class="pill" id="modePill">Prepaid</span></div>
-      <div class="modes">
-        <div class="mode on" id="modeCredits"><b>Crawl credits</b><span id="credLine">$10 free at signup + plan credits. Always used first.</span></div>
-        <button class="mode" id="modePrepaid" type="button"><b>Prepaid</b><span>Buy packs, optional auto top-up. 402 when empty.</span></button>
-        <button class="mode" id="modePostpaid" type="button"><b>Postpaid</b><span>Card on file. One Stripe usage invoice a month, up to your limit.</span></button>
-      </div>
-      <div class="row" style="gap:10px;align-items:end">
-        <div style="flex:1;min-width:140px"><label for="ppLimit">Postpaid monthly limit (USD)</label><input id="ppLimit" type="number" min="5" max="500" step="5" value="50"></div>
-        <button class="btn ghost small" id="settleBtn" type="button">Close the month now</button>
-      </div>
-      <div class="muted" style="font-size:12.5px" id="modeNote">Postpaid saves a card with Stripe Checkout (setup mode, no charge). At month end Stripe invoices metered usage, applies your credit grants, and charges the card for the rest.</div>
-    </div>
+  <ol class="journey" id="journey" role="tablist" aria-label="Your journey" style="--n:6"></ol>
 
-    <div class="card grid">
-      <div class="row" style="justify-content:space-between"><span class="kicker">Plan</span><span class="pill" id="planNow">Pay as you go</span></div>
-      <div class="plans">
-        <div class="plan" data-plan="payg"><b>Pay as you go</b><em>$0</em><span>Metered per crawl. $10 free to start.</span></div>
-        <div class="plan" data-plan="pro"><b>Pro</b><em>$49/mo</em><span>7-day free trial. $60 crawl credits a month, $200 postpaid limit.</span><button class="btn small" data-buy="pro" type="button">Start trial</button></div>
-        <div class="plan" data-plan="team"><b>Team</b><em>$15/seat</em><span>14-day trial. $20 credits per seat, shared. Min 2 seats.</span>
-          <div class="row" style="gap:8px"><input id="seats" type="number" min="2" max="50" value="3" style="width:72px" aria-label="Seats"><button class="btn small" data-buy="team" type="button">Start trial</button></div></div>
+  <!-- 1 · Account -->
+  <section class="panel" data-step="account" hidden>
+    <div class="panel-head"><span class="k">Step 1 · Account</span><h2>You're signed in. Your agent has a key.</h2><p>Your account is a Stripe customer. Your agent sends the API key below with every paid call.</p></div>
+    <div class="pgrid">
+      <div class="card grid"><span class="kicker">Account</span><div id="acct"></div></div>
+      <div class="card grid">
+        <span class="kicker">API key</span>
+        <div class="keybox"><span id="keyText" style="flex:1"></span><button class="btn ghost small" id="copyKey" type="button">New key</button></div>
+        <p class="note" id="keyNote">Your full key was shown once at sign-up. A new key replaces the old one at once.</p>
+        <p class="note">Send it as <span class="mono">Authorization: Bearer &lt;key&gt;</span>. Code samples are in step 4.</p>
       </div>
-      <div class="muted" style="font-size:12.5px" id="planNote">Plans are Stripe subscriptions with free trials. Team is priced per seat; changing seats is prorated.</div>
     </div>
-
-    <div class="card grid">
-      <div class="row" style="justify-content:space-between"><span class="kicker">Payments, refunds and holds</span><button class="btn ghost small" id="holdBtn" type="button">Hold $20 for a crawl job</button></div>
-      <div id="holds"></div>
-      <div class="scroll"><table class="table"><thead><tr><th>Payment</th><th>Credit</th><th>Refunded</th><th></th></tr></thead><tbody id="pays"><tr><td colspan="4" class="muted">No payments yet.</td></tr></tbody></table></div>
-      <div class="muted" style="font-size:12.5px">Refunds return unspent credit, in full or in part, to the card in the currency it was charged in. A hold authorizes your card now; Setlq captures only what the job used and releases the rest.</div>
-    </div>
-
-    <div class="card grid">
-      <div class="row" style="justify-content:space-between"><span class="kicker">Payment scenarios (Stripe test cards)</span><span class="pill" id="frozenPill" hidden>Paused: dispute open</span></div>
-      <div class="scen" id="scen"></div>
-      <div id="scenOut" class="term" style="min-height:64px"><span class="d">Run a $5 test top-up with a Stripe test card to see how Setlq handles it.</span></div>
-      <div id="disputes"></div>
-    </div>
+    <div class="next-step"><span>Next: give your agent credit to pay with.</span><button class="btn small" data-go="fund" type="button">Fund →</button></div>
   </section>
 
-  <!-- console -->
-  <section id="console" class="layout">
-    <div class="side">
+  <!-- 2 · Fund -->
+  <section class="panel" data-step="fund" hidden>
+    <div class="panel-head"><span class="k">Step 2 · Fund</span><h2>Add credit</h2><p>Each crawl is drawn from your credit at the site's own price, often under a cent. Free credit is always used first.</p></div>
+    <div class="pgrid">
       <div class="card grid">
-        <div class="row" style="justify-content:space-between"><span class="kicker">Balance</span><span class="pill" id="planPill"><span class="dot"></span><span>No plan yet</span></span></div>
-        <div class="balance" id="balance">$0.000</div>
-        <div class="muted" style="font-size:13px" id="agentName"></div>
+        <span class="kicker">Buy a credit pack · Stripe Checkout</span>
         <div class="packs" id="packs">
-          <button class="btn ghost pack" data-pack="5" type="button">$5<small>5,000 mills</small></button>
-          <button class="btn pack" data-pack="10" type="button">$10<small>10,000 mills</small></button>
-          <button class="btn ghost pack" data-pack="25" type="button">$25<small>25,000 mills</small></button>
+          <button class="btn ghost pack" data-pack="5" type="button">$5<small>~1,000 crawls</small></button>
+          <button class="btn pack" data-pack="10" type="button">$10<small>~2,000 crawls</small></button>
+          <button class="btn ghost pack" data-pack="25" type="button">$25<small>~5,000 crawls</small></button>
         </div>
-        <div class="muted" style="font-size:12.5px" id="packNote">First top-up starts your pay-per-crawl plan in Stripe Checkout. Test card 4242 4242 4242 4242.</div>
+        <p class="note" id="packNote">Test card 4242 4242 4242 4242.</p>
       </div>
-
-      <div class="card grid" id="rules">
-        <div class="row" style="justify-content:space-between"><span class="kicker">Spending rules</span><span class="pill" id="spentPill">$0 today</span></div>
-        <div class="bar"><i id="spentBar" style="width:0"></i></div>
-        <div class="two-col">
-          <div><label for="mCap">Max per crawl (USD)</label><input id="mCap" type="number" step="0.001" min="0.001" max="1"></div>
-          <div><label for="mDay">Daily budget (USD)</label><input id="mDay" type="number" step="0.5" min="0.01" max="500"></div>
-        </div>
-        <div><label>Allowed purposes</label><div class="row" id="mPurp" style="gap:16px"></div></div>
-        <div class="row" style="gap:8px"><button class="btn ghost small" id="mSave" type="button">Save rules</button><button class="btn small" id="aiReview" type="button">AI review of my spending</button></div>
-        <div id="aiOut" hidden></div>
-        <div class="muted" style="font-size:12.5px">Your key can only spend inside these rules. A crawl above the cap, past the budget or for a purpose you did not allow gets HTTP 403 and costs nothing.</div>
-      </div>
-
       <div class="card grid">
         <div class="row" style="justify-content:space-between"><span class="kicker">Auto top-up</span><span class="pill" id="autoPill">Off</span></div>
         <div style="font-size:14px" id="cardLine" class="muted">No card saved yet. Your first Checkout saves it.</div>
         <div><label for="autoSel">When credit drops below $1, charge my saved card for</label>
           <select id="autoSel"><option value="0">Off: pause and return 402</option><option value="5">$5 of credit</option><option value="10">$10 of credit</option><option value="25">$25 of credit</option></select></div>
-        <div class="muted" style="font-size:12.5px">Agents run unattended, so they can't stop to open Checkout. Auto top-up charges the saved card off-session and adds a Stripe credit grant.</div>
-        <button class="btn ghost small" id="portalBtn" type="button" style="justify-self:start">Invoices and card · Stripe portal</button>
+        <p class="note">Agents run unattended, so they can't stop for Checkout. Auto top-up charges the saved card and adds a Stripe credit grant.</p>
       </div>
+    </div>
+    <div class="next-step"><span>Next: decide what your agent may spend.</span><button class="btn small" data-go="limits" type="button">Set limits →</button></div>
+  </section>
 
-      <div class="card grid">
-        <div class="row" style="justify-content:space-between"><span class="kicker">Proof in Stripe</span><button class="btn ghost small" id="proofBtn" type="button">Refresh</button></div>
-        <div id="proof" class="muted" style="font-size:14px">Top up to see your credit grant, metered usage and upcoming invoice.</div>
+  <!-- 3 · Limits -->
+  <section class="panel" data-step="limits" hidden>
+    <div class="panel-head"><span class="k">Step 3 · Limits</span><h2>Set spending rules</h2><p>Every crawl is checked against these rules before money moves. Anything outside them gets HTTP 403 and costs nothing.</p></div>
+    <div class="pgrid">
+      <div class="card grid" id="rules">
+        <span class="kicker">Spending rules</span>
+        <div class="two-col">
+          <div><label for="mCap">Max per crawl (USD)</label><input id="mCap" type="number" step="0.001" min="0.001" max="1"></div>
+          <div><label for="mDay">Daily budget (USD)</label><input id="mDay" type="number" step="0.5" min="0.01" max="500"></div>
+        </div>
+        <div><label>Allowed purposes</label><div class="row" id="mPurp" style="gap:16px"></div></div>
+        <div class="row" style="gap:8px"><button class="btn ghost small" id="mSave" type="button">Save rules</button><button class="btn small" id="aiReview" type="button"><span data-ai></span> AI review of my spending</button></div>
+        <div id="aiOut" hidden></div>
       </div>
-
       <div class="card grid">
         <div class="row" style="justify-content:space-between"><span class="kicker">Single-use spend token</span><span class="pill">Agentic commerce</span></div>
         <div class="row" style="gap:8px;align-items:end">
@@ -154,45 +119,93 @@
         </div>
         <button class="btn ghost small" id="tMake" type="button" style="justify-self:start">Make a token</button>
         <div class="keybox" id="tOut" hidden></div>
-        <div class="muted" style="font-size:12.5px">Hand it to a sub-agent or a checkout step: it pays once, up to the amount, on that site, and expires in 15 minutes.</div>
-      </div>
-
-      <div class="card grid">
-        <span class="kicker">Your key</span>
-        <div class="keybox"><span id="keyText" style="flex:1"></span><button class="btn ghost small" id="copyKey" type="button">New key</button></div>
-        <div class="muted" style="font-size:12.5px" id="keyNote">Your full key was shown once at sign-up. A new key replaces the old one at once.</div>
+        <p class="note">For a sub-agent or a checkout step: it pays once, up to the amount, on that site, and expires in 15 minutes.</p>
       </div>
     </div>
+    <div class="next-step"><span>Next: let your agent buy some pages.</span><button class="btn small" data-go="crawl" type="button">Run a crawl →</button></div>
+  </section>
 
-    <div class="main">
-      <div class="card grid">
-        <div class="row" style="justify-content:space-between">
-          <div><div class="kicker">Research agent</div><h2 style="font-size:26px;margin-top:6px">Run a paid research task</h2></div>
-          <span class="pill"><span class="dot"></span><span id="netPill">Live across the Setlq network</span></span>
-        </div>
-        <div class="row" style="align-items:stretch">
-          <label for="task" class="sr" style="position:absolute;left:-9999px">Task</label>
-          <input id="task" style="flex:1;min-width:240px" value="Freight rates Jebel Ali to Chennai and FX fees for small exporters">
-          <label for="purpose" class="sr" style="position:absolute;left:-9999px">Purpose</label>
-          <select id="purpose" style="width:auto"><option value="search">purpose: search</option><option value="answer">purpose: answer</option><option value="training">purpose: training</option></select>
-          <button class="btn" id="runBtn" type="button">Run agent</button>
-        </div>
-        <div class="term" id="term" aria-live="polite"><span class="d">Agent idle. Press Run agent.</span></div>
+  <!-- 4 · Crawl -->
+  <section class="panel" data-step="crawl" hidden>
+    <div class="panel-head"><span class="k">Step 4 · Crawl</span><h2>Run a paid research task</h2><p>The agent lists sites for free, checks each page against your rules, pays per crawl, then buys one cited answer.</p></div>
+    <div class="card grid">
+      <div class="task">
+        <label for="task" style="position:absolute;left:-9999px">Task</label>
+        <input id="task" value="Freight rates Jebel Ali to Chennai and FX fees for small exporters">
+        <label for="purpose" style="position:absolute;left:-9999px">Purpose</label>
+        <select id="purpose"><option value="search">purpose: search</option><option value="answer">purpose: answer</option><option value="training">purpose: training</option></select>
+        <button class="btn" id="runBtn" type="button">Run agent</button>
       </div>
+      <div class="term" id="term" aria-live="polite"><span class="d">Agent idle. Press Run agent.</span></div>
+    </div>
+    <details class="card" id="api"><summary>Use it from your own code · REST and MCP</summary><pre class="code" id="apiCode"></pre></details>
+    <div class="next-step"><span>Next: see each crawl and what it cost.</span><button class="btn small" data-go="usage" type="button">Track usage →</button></div>
+  </section>
 
+  <!-- 5 · Usage -->
+  <section class="panel" data-step="usage" hidden>
+    <div class="panel-head"><span class="k">Step 5 · Usage</span><h2>Track every crawl</h2><p>Each paid crawl is a receipt here and a meter event in Stripe. Refused crawls show why, and cost nothing.</p></div>
+    <div class="pgrid">
       <div class="card grid">
-        <div class="row" style="justify-content:space-between"><span class="kicker">Recent reads</span><span class="muted" style="font-size:13px" id="readsSum"></span></div>
-        <div class="scroll"><table class="table"><thead><tr><th>When</th><th>Site</th><th>URL or question</th><th>Purpose</th><th>Price</th><th>Status</th></tr></thead><tbody id="reads"></tbody></table></div>
+        <span class="kicker">This account, so far</span>
+        <div id="useSum"></div>
       </div>
-
-      <div class="card grid" id="api">
-        <span class="kicker">API</span>
-        <pre class="code" id="apiCode"></pre>
+      <div class="card grid">
+        <div class="row" style="justify-content:space-between"><span class="kicker">In Stripe · credit and meter</span><button class="btn ghost small" id="proofBtn" type="button">Refresh</button></div>
+        <div id="proof" class="muted" style="font-size:14px">Top up to see your credit grant, metered usage and upcoming invoice.</div>
+      </div>
+      <div class="card grid wide">
+        <div class="row" style="justify-content:space-between"><span class="kicker">Recent crawls</span><span class="muted" style="font-size:13px" id="readsSum"></span></div>
+        <div class="scroll tall"><table class="table"><thead><tr><th>When</th><th>Site</th><th>URL or question</th><th>Purpose</th><th>Price</th><th>Status</th></tr></thead><tbody id="reads"></tbody></table></div>
       </div>
     </div>
+    <div class="next-step"><span>Next: how it's billed, your plan and invoices.</span><button class="btn small" data-go="billing" type="button">Billing →</button></div>
+  </section>
+
+  <!-- 6 · Billing -->
+  <section class="panel" data-step="billing" hidden>
+    <div class="panel-head"><span class="k">Step 6 · Billing</span><h2>Plans, invoices and refunds</h2><p>Choose prepaid or postpaid, pick a plan, and manage payments. Everything here is a real Stripe object in test mode.</p></div>
+    <div class="pgrid">
+      <div class="card grid">
+        <div class="row" style="justify-content:space-between"><span class="kicker">How you pay</span><span class="pill" id="modePill">Prepaid</span></div>
+        <div class="modes">
+          <div class="mode on" id="modeCredits"><b>Crawl credits</b><span id="credLine">Free and plan credits. Always used first.</span></div>
+          <button class="mode" id="modePrepaid" type="button"><b>Prepaid</b><span>Buy packs, optional auto top-up. 402 when empty.</span></button>
+          <button class="mode" id="modePostpaid" type="button"><b>Postpaid</b><span>One Stripe invoice a month, up to your limit.</span></button>
+        </div>
+        <div class="row" style="gap:10px;align-items:end">
+          <div style="flex:1;min-width:140px"><label for="ppLimit">Postpaid monthly limit (USD)</label><input id="ppLimit" type="number" min="5" max="500" step="5" value="50"></div>
+          <button class="btn ghost small" id="settleBtn" type="button">Close the month now</button>
+        </div>
+        <p class="note" id="modeNote"></p>
+      </div>
+      <div class="card grid">
+        <div class="row" style="justify-content:space-between"><span class="kicker">Plan</span><span class="pill" id="planNow">Pay as you go</span></div>
+        <div class="plans">
+          <div class="plan" data-plan="payg"><b>Pay as you go</b><em>$0</em><span>Metered per crawl.</span></div>
+          <div class="plan" data-plan="pro"><b>Pro</b><em>$49/mo</em><span>7-day trial. $60 credits a month.</span><button class="btn small" data-buy="pro" type="button">Start trial</button></div>
+          <div class="plan" data-plan="team"><b>Team</b><em>$15/seat</em><span>14-day trial. $20 credits per seat.</span>
+            <div class="row" style="gap:8px"><input id="seats" type="number" min="2" max="50" value="3" style="width:72px" aria-label="Seats"><button class="btn small" data-buy="team" type="button">Start trial</button></div></div>
+        </div>
+        <div class="row" style="justify-content:space-between;gap:8px"><p class="note" id="planNote" style="flex:1">Plans are Stripe subscriptions with free trials.</p><button class="btn ghost small" id="portalBtn" type="button">Invoices and card · Stripe portal</button></div>
+      </div>
+      <div class="card grid">
+        <div class="row" style="justify-content:space-between"><span class="kicker">Payments, refunds and holds</span><button class="btn ghost small" id="holdBtn" type="button">Hold $20 for a job</button></div>
+        <div id="holds"></div>
+        <div class="scroll"><table class="table"><thead><tr><th>Payment</th><th>Credit</th><th>Refunded</th><th></th></tr></thead><tbody id="pays"><tr><td colspan="4" class="muted">No payments yet.</td></tr></tbody></table></div>
+        <p class="note">Refunds return unspent credit to the card. A hold authorizes now and captures only what the job used.</p>
+      </div>
+      <div class="card grid">
+        <div class="row" style="justify-content:space-between"><span class="kicker">Try a payment · Stripe test cards</span><span class="pill" id="frozenPill" hidden>Paused: dispute open</span></div>
+        <div class="scen" id="scen"></div>
+        <div id="scenOut" class="term" style="min-height:64px"><span class="d">Charge $5 with a Stripe test card and watch how Setlq handles it.</span></div>
+        <div id="disputes"></div>
+      </div>
+    </div>
+    <div class="next-step"><span>That's the whole loop. Run another task any time.</span><button class="btn small" data-go="crawl" type="button">Back to crawl →</button></div>
   </section>
 </main>
-<footer><div class="wrap row" style="justify-content:space-between"><span>Setlq · Powered by Stripe · sandbox · test payments only</span><a href="/#network">Sites on the network →</a></div></footer>
+<footer><div class="wrap row" style="justify-content:space-between"><span>Setlq · Powered by Stripe · test mode</span><a href="/">Overview →</a></div></footer>
 
 <script>
 nav('/agent');
@@ -205,15 +218,51 @@ const api = async (path, opts = {}) => {
   return { status: r.status, body, headers: r.headers };
 };
 
-function showSection() {}
+// ---- the journey: six steps, each a tab with its own live status ----
+let reads = [];
+const STEP_IDS = ['account', 'fund', 'limits', 'crawl', 'usage', 'billing'];
+let cur = null;
+function stepState() {
+  const m = me.mandate, paid = reads.filter((x) => x.status === 'paid');
+  return {
+    account: [true, 'Account', 'Signed in · key ready'],
+    fund: [me.balance_mills > 0 || me.billing_mode === 'postpaid', 'Fund', me.balance_mills > 0 ? `${money(me.balance_usd, 2)} credit` : 'Add credit'],
+    limits: [true, 'Limits', `${money(m.max_per_crawl_usd)} · ${money(m.daily_budget_usd, 2)}/day`],
+    crawl: [reads.length > 0, 'Crawl', reads.length ? `${reads.length} crawls run` : 'Run your agent'],
+    usage: [paid.length > 0, 'Usage', paid.length ? `${mills(paid.reduce((t, x) => t + x.price_mills, 0))} metered` : 'No paid crawls yet'],
+    billing: [!!me.card, 'Billing', me.card ? `${me.card.brand.toUpperCase()} ${me.card.last4} · ${me.billing_mode}` : 'Plan, invoices'],
+  };
+}
+function paintJourney() {
+  const st = stepState();
+  $('journey').innerHTML = STEP_IDS.map((id, i) => { const [done, name, sub] = st[id];
+    return `<li><button type="button" role="tab" data-go="${id}" aria-selected="${cur === id}" class="${done ? 'done' : ''}"><span class="n">${done ? '✓' : i + 1}</span><b>${name}</b><small>${esc(sub)}</small></button></li>`; }).join('');
+}
+function show(id, scroll) {
+  if (!STEP_IDS.includes(id)) id = 'crawl';
+  cur = id;
+  document.querySelectorAll('.panel').forEach((p) => { p.hidden = p.dataset.step !== id; });
+  history.replaceState(null, '', `/agent#${id}`);
+  if (me) paintJourney();
+  const sel = document.querySelector(`#journey [data-go="${id}"]`);
+  if (sel && innerWidth < 960) sel.scrollIntoView({ block: 'nearest', inline: 'center' });
+  if (scroll) { const top = $('journey').getBoundingClientRect().top + scrollY - 80; if (scrollY > top) scrollTo({ top, behavior: 'smooth' }); }
+  if (id === 'usage') loadProof();
+}
 
 async function refresh() {
   const r = await api('/api/me');
   if (r.status === 401) return (location.href = '/login?next=/agent');
   me = r.body.agent;
-  showSection();
+  reads = r.body.reads;
   countTo($('balance'), me.balance_usd, (v) => `$${v.toFixed(3)}`);
-  $('agentName').textContent = `${me.name} · ${me.email} · Stripe customer ${me.stripe_customer}`;
+  $('balNote').textContent = me.balance_mills > 0 ? `≈ ${Math.floor(me.balance_usd / 0.004).toLocaleString()} pages at $0.004` : 'Add credit in step 2';
+  $('who').textContent = `Builder console · ${me.name}`;
+  const kvr = (k, v) => `<div class="kv"><span>${k}</span><span>${v}</span></div>`;
+  $('acct').innerHTML = kvr('Agent', esc(me.name)) + kvr('Email', esc(me.email)) + kvr('Stripe customer', esc(me.stripe_customer || '—'))
+    + kvr('Billing country', me.country ? `${flag(me.country)} ${esc(me.country)}` : '—') + kvr('Paid in', esc((me.paid_currency || 'usd').toUpperCase()));
+  $('sumCard').textContent = me.card ? `•••• ${me.card.last4}` : 'None yet';
+  $('sumAuto').textContent = `${me.card ? me.card.brand.toUpperCase() + ' · ' : ''}${me.auto_topup ? `auto top-up $${me.auto_topup}` : 'auto top-up off'}`;
   $('planPill').lastElementChild.textContent = me.plan ? `${me.plan.name} · ${me.plan.status}` : (me.has_plan ? 'Pay as you go' : 'No plan yet');
   renderBilling();
   $('packNote').textContent = `${me.welcome_usd ? `Includes your ${money(me.welcome_usd, 2)} welcome credit (a Stripe promotional credit grant). ` : ''}${me.has_plan ? 'Need more? Buy a pack in Stripe Checkout; it lands as a paid credit grant.' : 'Your first pack starts the pay-per-crawl plan in Stripe Checkout.'} Test card 4242 4242 4242 4242.`;
@@ -228,13 +277,18 @@ async function refresh() {
     $('mCap').value = m.max_per_crawl_usd.toFixed(3); $('mDay').value = m.daily_budget_usd.toFixed(2);
     $('mPurp').innerHTML = ['search', 'answer', 'training'].map((p) => `<label class="row" style="margin:0;gap:6px;color:var(--text);font-size:14px"><input type="checkbox" value="${p}" style="width:auto;min-height:0"${m.purposes.includes(p) ? ' checked' : ''}>${p}</label>`).join('');
   }
-  $('spentPill').textContent = `${money(m.spent_today_usd)} of ${money(m.daily_budget_usd, 2)} today`;
+  $('sumSpent').textContent = money(m.spent_today_usd);
+  $('spentPill').textContent = `of ${money(m.daily_budget_usd, 2)} daily budget · cap ${money(m.max_per_crawl_usd)}/crawl`;
   requestAnimationFrame(() => { $('spentBar').style.width = `${Math.min(100, (m.spent_today_usd / m.daily_budget_usd) * 100)}%`; });
-  const reads = r.body.reads;
   const st = (x) => x.status === 'paid' ? `<span class="tag">PAID${x.metered ? ' · METERED' : ''}</span>` : x.status === 'refunded' ? '<span class="tag">REFUNDED</span>' : `<span class="tag block" title="${esc(x.reason || '')}">${x.status === 'denied' ? '403' : '402'}</span>`;
   $('reads').innerHTML = reads.map((x, i) => `<tr style="--i:${i}"><td class="muted">${ago(x.created_at)}</td><td>${esc(x.site_name || '—')}<div class="muted" style="font-size:12px">${x.kind === 'answer' ? 'cited answer' : 'page'}</div></td><td class="mono" style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px">${esc((x.url || x.path || '').replace(/^https:\/\//, ''))}</td><td class="mono" style="font-size:12px">${esc(x.purpose || '')}</td><td class="mono">${mills(x.price_mills)}</td><td>${st(x)}${x.reason && x.status !== 'paid' ? `<div class="muted" style="font-size:11px">${esc(x.reason)}</div>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">No crawls yet.</td></tr>';
   const paid = reads.filter((x) => x.status === 'paid');
   $('readsSum').textContent = paid.length ? `${paid.length} paid · ${mills(paid.reduce((s, x) => s + x.price_mills, 0))}` : '';
+  const refused = reads.filter((x) => x.status !== 'paid' && x.status !== 'refunded');
+  const sites = new Set(paid.map((x) => x.site_name).filter(Boolean));
+  $('useSum').innerHTML = kvr('Paid crawls and answers', paid.length) + kvr('Spent', mills(paid.reduce((t, x) => t + x.price_mills, 0)))
+    + kvr('Refused, not charged (402 / 403)', refused.length) + kvr('Sites paid', sites.size) + kvr('Spent today', money(m.spent_today_usd));
+  paintJourney();
   const origin = location.origin;
   $('apiCode').textContent = `# export SETLQ_KEY=stq_test_...   (your key)
 # sites, paid paths and prices (free)
@@ -322,7 +376,7 @@ async function runAgent() {
     const r = await buy(`/v1/crawl?url=${encodeURIComponent(p.url)}`, { headers: { 'setlq-purpose': purpose } });
     if (r.status === 402) {
       say(`<span class="x">402 Payment Required</span> ${esc(p.site)} · price ${money(r.body.price_usd)} · balance ${money(r.body.balance_usd ?? 0)}`);
-      say(`<span class="d">  agent paused: top up to continue (buttons on the left)</span>`);
+      say(`<span class="d">  agent paused: add credit in step 2 (Fund) to continue</span>`);
       $('runBtn').disabled = false;
       refresh();
       return;
@@ -358,6 +412,8 @@ function renderBilling() {
   const post = me.billing_mode === 'postpaid';
   $('modePrepaid').classList.toggle('on', !post); $('modePostpaid').classList.toggle('on', post);
   $('modePill').textContent = post ? `Postpaid · ${money(me.owed_usd, 2)} this month` : 'Prepaid';
+  $('sumMode').textContent = post ? 'Postpaid' : 'Prepaid';
+  $('sumModeNote').textContent = post ? `${money(me.owed_usd, 2)} owed · limit ${money(me.postpaid_limit_usd, 0)}` : `${me.plan ? me.plan.name : 'Pay as you go'} · credit first`;
   $('credLine').textContent = `${me.welcome_usd ? money(me.welcome_usd, 0) + ' free at signup' : 'Free and plan credits'}${me.plan ? ` + ${me.plan.name} credits` : ''}. Always used first.`;
   if (document.activeElement !== $('ppLimit')) $('ppLimit').value = me.postpaid_limit_usd;
   $('settleBtn').hidden = !post;
@@ -397,6 +453,7 @@ async function stripeClient() {
 const scenSay = (html) => { $('scenOut').innerHTML = html; };
 document.addEventListener('click', async (ev) => {
   const t = ev.target.closest('button'); if (!t) return;
+  if (t.dataset.go) return show(t.dataset.go, true);
   if (t.dataset.scen) {
     document.querySelectorAll('[data-scen]').forEach((b) => (b.disabled = true));
     scenSay(`<span class="d">Charging $5 with the "${esc(t.textContent)}" test card…</span>`);
@@ -467,7 +524,7 @@ $('settleBtn').onclick = async () => {
 $('aiReview').onclick = async () => {
   const b = $('aiReview'); b.disabled = true; b.textContent = 'Reviewing…';
   const r = await api('/api/agent/ai-review', { method: 'POST' });
-  b.disabled = false; b.textContent = 'AI review of my spending';
+  b.disabled = false; b.innerHTML = `${AI_STAR} AI review of my spending`;
   if (r.status !== 200) return toast(r.body.error || 'Review failed');
   const v = r.body.review, sg = v.suggested;
   $('aiOut').hidden = false;
@@ -535,20 +592,24 @@ $('copyKey').onclick = async () => {
 
 // returning from Checkout
 const qs = new URLSearchParams(location.search);
+document.querySelectorAll('[data-ai]').forEach((x) => (x.outerHTML = AI_STAR));
+addEventListener('hashchange', () => { if (me) show(location.hash.slice(1), true); });
 (async () => {
   await refresh();
+  const want = location.hash.slice(1);
+  show(STEP_IDS.includes(want) ? want : qs.get('paid') || qs.get('canceled') ? 'fund' : me.balance_mills > 0 || me.billing_mode === 'postpaid' ? 'crawl' : 'fund');
   if (qs.get('paid')) {
     const r = await api('/api/checkout/confirm', { method: 'POST', body: JSON.stringify({ session_id: qs.get('paid') }) });
     if (r.body.credited) toast(`Payment received: ${mills(r.body.credited, 2)} of credit added.`);
     else if (r.body.postpaid) toast('Card saved. Postpaid is on: usage beyond your credits is invoiced monthly.', 5000);
     else if (r.body.plan) toast(`${r.body.plan === 'team' ? 'Team' : 'Pro'} plan started${r.body.status === 'trialing' ? ' with a free trial' : ''}. Crawl credits added.`, 5000);
     else if (r.body.already) toast('Payment received. Credits are in your balance.');
-    history.replaceState(null, '', '/agent');
+    history.replaceState(null, '', `/agent#${cur || 'fund'}`);
     await refresh();
     setTimeout(loadProof, 1500);
   } else if (qs.get('canceled')) {
     toast('Checkout canceled. No charge was made.');
-    history.replaceState(null, '', '/agent');
+    history.replaceState(null, '', `/agent#${cur || 'fund'}`);
   } else loadProof();
 })();
 live((e) => {

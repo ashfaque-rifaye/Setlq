@@ -354,3 +354,51 @@ footer { border-top: 1px solid var(--border); margin-top: 80px; padding: 28px 0;
   .auth-visual .st-c1 { left: 4%; bottom: 4%; } .auth-visual .st-c2 { right: 4%; bottom: 20%; }
   .auth-art.auth-visual .in { padding: 4px 20px 24px; }
 }
+
+/* Consoles: a summary strip, the journey rail (each step is a tab), then one step panel at a time. */
+.cx-head { padding: 34px 0 20px; display: flex; justify-content: space-between; gap: 18px; flex-wrap: wrap; align-items: end; }
+.cx-head h1 { font-size: clamp(30px, 3.6vw, 44px); line-height: 1.06; margin-top: 8px; }
+.cx-head p { margin: 8px 0 0; color: var(--muted); font-size: 14.5px; max-width: 600px; }
+.sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.sum > div { padding: 16px 18px; border-radius: 16px; border: 1px solid var(--border); background: var(--card); display: grid; gap: 6px; align-content: start; min-width: 0; }
+.sum .l { font-size: 12.5px; color: var(--muted); }
+.sum .v { font-size: 26px; font-weight: 650; letter-spacing: -.03em; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.15; }
+.sum .s { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sum .bar { height: 6px; }
+.journey { list-style: none; margin: 16px 0 22px; padding: 6px; display: grid; grid-template-columns: repeat(var(--n, 6), minmax(0, 1fr)); gap: 6px; border: 1px solid var(--border); border-radius: 18px; background: var(--flat); }
+.journey li { position: relative; min-width: 0; }
+.journey li + li::before { content: ''; position: absolute; left: -6px; top: 50%; width: 6px; height: 1px; background: var(--border2); }
+.journey button { width: 100%; display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 1px 10px; align-items: center; padding: 10px 12px; border-radius: 13px; border: 0; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: background .2s, box-shadow .2s; }
+.journey button:hover { background: var(--ghost); }
+.journey button[aria-selected="true"] { background: var(--ghost); box-shadow: inset 0 0 0 1px var(--text); }
+.journey button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.journey .n { grid-row: span 2; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--border2); display: grid; place-items: center; font: 600 12px 'JetBrains Mono', monospace; }
+.journey .done .n { background: var(--text); color: var(--bg); border-color: transparent; }
+.journey b { font-size: 14px; font-weight: 600; }
+.journey small { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.panel { display: grid; gap: 18px; animation: rise .45s cubic-bezier(.2,.8,.2,1) both; }
+.panel[hidden] { display: none !important; }
+.panel-head .k { font: 600 11px 'JetBrains Mono', monospace; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
+.panel-head h2 { font-size: clamp(22px, 2.4vw, 28px); margin: 6px 0 0; }
+.panel-head p { margin: 6px 0 0; color: var(--muted); font-size: 14.5px; max-width: 680px; }
+.pgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+@media (max-width: 900px) { .pgrid { grid-template-columns: minmax(0, 1fr); } }
+.pgrid > .wide { grid-column: 1 / -1; }
+.next-step { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 18px; border-radius: 16px; border: 1px dashed var(--border2); }
+.next-step span { color: var(--muted); font-size: 14px; }
+.cx details summary { cursor: pointer; font-weight: 600; font-size: 14.5px; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.cx details summary::-webkit-details-marker { display: none; }
+.cx details summary::after { content: '+'; font: 500 18px 'JetBrains Mono', monospace; color: var(--muted); }
+.cx details[open] summary::after { content: '−'; }
+.cx details[open] summary { margin-bottom: 12px; }
+.jmap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); margin-top: 14px; }
+.jmap span { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border2); white-space: nowrap; }
+.jmap span.done { color: var(--text); }
+.jmap span.cur { color: var(--bg); background: var(--text); border-color: transparent; font-weight: 600; }
+.jmap i { font-style: normal; opacity: .6; }
+@media (max-width: 960px) {
+  .sum { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .journey { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(158px, 1fr); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .journey li { scroll-snap-align: start; }
+}
+@media (max-width: 480px) { .sum .v { font-size: 21px; } .sum .s { white-space: normal; } .sum > div { padding: 13px 14px; } }
