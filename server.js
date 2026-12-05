@@ -4,7 +4,7 @@ import express from 'express';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { get, all, run, now, moveCredits } from './src/db.js';
+import { get, all, run, now, moveCredits, syncDb } from './src/db.js';
 import { TIERS } from './src/content.js';
 import { MOCK_SITES, MOCK_PAGES, mockPageByUrl, defaultRules, matchRule, PURPOSES, GATES, CONNECTORS } from './src/sites.js';
 import { packagePage, tierPage, retrieve, answer, aiState, reviewSpend, draftSiteSetup } from './src/ai.js';
@@ -13,6 +13,8 @@ import * as auth from './src/auth.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
+// Other Vercel instances write to the same Turso database: refresh the local copy before each request.
+if (process.env.VERCEL) app.use((req, res, next) => { syncDb(); next(); });
 app.set('trust proxy', true);
 const PUBLIC_URL = (process.env.PUBLIC_URL || process.env.APP_URL || '').replace(/\/$/, '');
 // Links go back to the host the person is using (localhost or the tunnel), so the login cookie survives Checkout.
@@ -806,6 +808,36 @@ app.post('/api/site/suggest', auth.needUser('site'), async (req, res) => {
 });
 
 // ---- dashboards: one site (site owner) or the whole network (landing page) ----
+// The latest paid crawl on the network, traced through the Stripe objects it touched.
+// Public: Stripe object ids and amounts only, cached for 30 seconds.
+let traceCache = { at: 0, data: null };
+app.get('/api/trace', async (req, res) => {
+  if (traceCache.data && Date.now() - traceCache.at < 30000) return res.json(traceCache.data);
+  try {
+    const r = get("SELECT r.*, a.stripe_customer FROM reads r JOIN agents a ON a.id = r.agent_id WHERE r.status = 'paid' AND r.metered = 1 AND a.stripe_customer IS NOT NULL ORDER BY r.created_at DESC LIMIT 1");
+    if (!r) return res.json({ read: null });
+    const s = billing.stripe;
+    const [grants, invoices] = await Promise.all([
+      s.billing.creditGrants.list({ customer: r.stripe_customer, limit: 5 }).catch(() => ({ data: [] })),
+      s.invoices.list({ customer: r.stripe_customer, limit: 1 }).catch(() => ({ data: [] })),
+    ]);
+    const g = grants.data.find((x) => !x.voided_at) || grants.data[0];
+    const inv = invoices.data[0];
+    const site = siteById(r.site_id);
+    const fee = Math.round(r.price_mills * billing.PLATFORM_FEE);
+    const data = {
+      read: { id: r.id, kind: r.kind, path: r.path, purpose: r.purpose, price_mills: r.price_mills, at: r.created_at, site: site?.name, site_country: site?.country },
+      meter: { event_name: r.kind === 'answer' ? billing.METERS.answer : billing.METERS.page, identifier: r.id, value: r.price_mills },
+      customer: r.stripe_customer,
+      grant: g && { id: g.id, name: g.name, category: g.category, amount: g.amount?.monetary?.value, currency: g.amount?.monetary?.currency },
+      invoice: inv && { id: inv.id, number: inv.number, status: inv.status, total: inv.total, currency: inv.currency, paid_by_credit: inv.total_excluding_tax != null && inv.amount_due === 0 },
+      split: { site_mills: r.price_mills - fee, fee_mills: fee },
+    };
+    traceCache = { at: Date.now(), data };
+    res.json(data);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 app.get('/api/stats', (req, res) => {
   const u = auth.userFrom(req);
   const sid = req.query.site ? String(req.query.site) : (u?.role === 'site' ? u.site_id : null);

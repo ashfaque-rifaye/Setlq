@@ -123,7 +123,7 @@ Ready-made connectors are in `public/connectors/`.
 
 ## Environment
 
-See `.env.example`. Stripe keys must be sandbox keys; the server refuses a live key. AI is optional. Gemini runs on Vertex AI with Google credentials (Vertex does not accept API keys): your gcloud login locally (`gcloud auth application-default login`), and on Vercel either workload identity (`GOOGLE_WIF_AUDIENCE`, `GOOGLE_SERVICE_ACCOUNT`) or `GOOGLE_SERVICE_ACCOUNT_JSON`. `GOOGLE_CLOUD_PROJECT` names the project. `GEMINI_API_KEY` (AI Studio) and `ANTHROPIC_API_KEY` are backups. `AI_INPUT_USD_PER_MTOK`, `AI_OUTPUT_USD_PER_MTOK` and `AI_MARKUP` set the token metering.
+See `.env.example`. Data lives in Turso when `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` are set (Setlq's tables are prefixed `setlq_`), else in a local SQLite file. Stripe keys must be sandbox keys; the server refuses a live key. AI is optional. Gemini runs on Vertex AI with Google credentials (Vertex does not accept API keys): your gcloud login locally (`gcloud auth application-default login`), and on Vercel either workload identity (`GOOGLE_WIF_AUDIENCE`, `GOOGLE_SERVICE_ACCOUNT`) or `GOOGLE_SERVICE_ACCOUNT_JSON`. `GOOGLE_CLOUD_PROJECT` names the project. `GEMINI_API_KEY` (AI Studio) and `ANTHROPIC_API_KEY` are backups. `AI_INPUT_USD_PER_MTOK`, `AI_OUTPUT_USD_PER_MTOK` and `AI_MARKUP` set the token metering.
 
 ## Compliance
 
@@ -137,7 +137,7 @@ src/billing.js            Stripe: catalog, Checkout, credit grants, meters, plan
 src/ai.js                 Gemini + Claude: packaging, answers, tiers, site setup, spending review, dispute evidence
 src/sites.js              sample sites and creators, paid-path rules
 src/content.js            price tiers
-src/auth.js, src/db.js    accounts, sessions, SQLite tables and the credit ledger
+src/auth.js, src/db.js    accounts, sessions, the credit ledger; Turso (setlq_ tables) or local SQLite
 public/                   overview, sign up, log in, onboarding, agent console, site console (light and dark)
 public/connectors/        Express middleware, Cloudflare Worker, Nginx config
 scripts/demo-agent.mjs    a terminal agent that crawls paid pages

@@ -124,35 +124,28 @@
         <li><b>4 · Receipt and invoice</b><span>Every charge returns a receipt and a Stripe meter event. The monthly invoice shows usage, paid by your credit: $0 due.</span></li>
       </ol>
     </div>
-    <div class="two">
+    <div class="two trace-two">
       <div class="card grid">
-        <div class="kicker">Example: one agent, one day</div>
-        <div class="math">
-          <div class="row2"><span>Welcome credit (Stripe promotional grant)</span><span>+$10.000</span></div>
-          <div class="row2"><span>Harbourline Freight · rate card</span><span>−$0.020</span></div>
-          <div class="row2"><span>Ledger &amp; Lane · FX research</span><span>−$0.030</span></div>
-          <div class="row2"><span>Northwind Parts · product page</span><span>−$0.005</span></div>
-          <div class="row2"><span>Cited answer · Statute Weekly</span><span>−$0.045</span></div>
-          <div class="row2"><span>Training crawl (not allowed)</span><span>403 · $0.000</span></div>
-          <div class="row2"><span>Balance · next: a $10 pack in Checkout, paid in INR</span><span>$9.900</span></div>
-        </div>
+        <div class="row" style="justify-content:space-between"><span class="kicker">One real crawl, traced in Stripe</span><span class="pill"><span class="dot"></span>live · sandbox</span></div>
+        <ol class="trace" id="trace"><li class="muted">Loading the latest paid crawl…</li></ol>
       </div>
       <div class="card grid">
-        <div class="kicker">Stripe does the heavy lifting</div>
-        <ul class="stripe-list">
-          <li><span class="tag">CHECKOUT</span><span>Credit packs, plans and card setup. Adaptive Pricing for local currency, billing address for export rules, dynamic payment methods.</span></li>
-          <li><span class="tag">CREDIT GRANTS</span><span>$10 welcome credit (promotional), packs (paid), plan credits each month. Voided and re-granted on refunds.</span></li>
-          <li><span class="tag">SUBSCRIPTIONS</span><span>Metered pay-as-you-go from signup; Pro and Team plans with free trials; Team priced per seat with prorated seat changes.</span></li>
-          <li><span class="tag">METERS</span><span>Every crawl, answer and AI token fee is a meter event. AI tokens are billed at wholesale model cost plus a markup.</span></li>
-          <li><span class="tag">POSTPAID</span><span>Card saved in setup mode. Month end: Stripe invoices usage, applies credits first, charges the card for the rest.</span></li>
-          <li><span class="tag">HOLDS</span><span>A big crawl job authorizes the card now (manual capture); Setlq captures what was used and releases the rest.</span></li>
-          <li><span class="tag">REFUNDS</span><span>Unspent credit back to the card, in full or in part, in the currency it was paid in.</span></li>
-          <li><span class="tag">RADAR + 3DS</span><span>Declines, Radar blocks and 3D Secure are handled: the agent gets 402, auto top-up pauses, the bank pop-up runs on-session.</span></li>
-          <li><span class="tag">DISPUTES</span><span>charge.dispute.created pauses the key and submits the receipt log to Stripe as evidence, automatically.</span></li>
-          <li><span class="tag">CONNECT</span><span>Each site gets its own Stripe account; earnings minus a 20% platform fee are transferred to it.</span></li>
-          <li><span class="tag">WEBHOOKS</span><span>Signed and deduplicated: checkout, async payments, invoices, subscriptions, refunds, disputes, credit grants.</span></li>
-          <li><span class="tag">PORTAL</span><span>Invoices, cards and plan changes in the Stripe Billing Portal.</span></li>
-        </ul>
+        <div class="kicker">Stripe products in use</div>
+        <div class="stripe-grid">
+          <a class="sx" href="https://docs.stripe.com/payments/checkout" target="_blank" rel="noopener"><b>Checkout</b><span>Adaptive Pricing</span></a>
+          <a class="sx" href="https://docs.stripe.com/billing/subscriptions/usage-based/billing-credits" target="_blank" rel="noopener"><b>Credit grants</b><span>promo + paid</span></a>
+          <a class="sx" href="https://docs.stripe.com/billing/subscriptions/usage-based/meters" target="_blank" rel="noopener"><b>Billing meters</b><span>per-crawl usage</span></a>
+          <a class="sx" href="https://docs.stripe.com/billing/subscriptions/overview" target="_blank" rel="noopener"><b>Subscriptions</b><span>trials · seats</span></a>
+          <a class="sx" href="https://docs.stripe.com/invoicing" target="_blank" rel="noopener"><b>Invoices</b><span>postpaid month</span></a>
+          <a class="sx" href="https://docs.stripe.com/payments/place-a-hold-on-a-payment-method" target="_blank" rel="noopener"><b>Holds</b><span>manual capture</span></a>
+          <a class="sx" href="https://docs.stripe.com/refunds" target="_blank" rel="noopener"><b>Refunds</b><span>full · partial</span></a>
+          <a class="sx" href="https://docs.stripe.com/radar" target="_blank" rel="noopener"><b>Radar</b><span>fraud blocks</span></a>
+          <a class="sx" href="https://docs.stripe.com/payments/3d-secure" target="_blank" rel="noopener"><b>3D Secure</b><span>bank pop-up</span></a>
+          <a class="sx" href="https://docs.stripe.com/disputes" target="_blank" rel="noopener"><b>Disputes</b><span>auto evidence</span></a>
+          <a class="sx" href="https://docs.stripe.com/connect" target="_blank" rel="noopener"><b>Connect</b><span>80 / 20 split</span></a>
+          <a class="sx" href="https://docs.stripe.com/webhooks" target="_blank" rel="noopener"><b>Webhooks</b><span>signed · deduped</span></a>
+        </div>
+        <a class="muted sx-foot" href="https://github.com/ashfaque-rifaye/Setlq" target="_blank" rel="noopener">Source on GitHub →</a>
       </div>
     </div>
   </section>
@@ -275,6 +268,26 @@ function fillTiers() {
 $('cSite').addEventListener('change', () => { fillTiers(); calc(); });
 $('cRange').addEventListener('input', () => { $('cCrawls').value = $('cRange').value; calc(); });
 $('cCrawls').addEventListener('input', () => { $('cRange').value = Math.min(5000, Number($('cCrawls').value) || 0); });
+
+// One real paid crawl, traced through the Stripe objects it touched.
+async function loadTrace() {
+  const el = document.getElementById('trace');
+  try {
+    const t = await (await fetch('/api/trace')).json();
+    if (!t.read) { el.innerHTML = '<li class="muted">No paid crawl yet. Run the demo agent to make one.</li>'; return; }
+    const m = (mills) => '$' + (mills / 1000).toFixed(3);
+    const cur = (v, c) => (v == null || !c ? '' : new Intl.NumberFormat('en', { style: 'currency', currency: c.toUpperCase() }).format(v / 100));
+    const step = (title, ref, note) => `<li><div><b>${title}</b><small>${note}</small></div><code title="${esc(ref)}">${esc(ref)}</code></li>`;
+    el.innerHTML = [
+      step(`Agent paid ${m(t.read.price_mills)}`, t.read.id, `${esc(t.read.site)} · ${esc(t.read.path)} · ${ago(t.read.at)}`),
+      step('Stripe meter event', t.meter.event_name, `${t.meter.value} mills, keyed to the receipt`),
+      t.grant ? step('Drawn from a credit grant', t.grant.id, `${esc(t.grant.category)} · ${cur(t.grant.amount, t.grant.currency)}`) : '',
+      t.invoice ? step(`Invoice ${esc(t.invoice.status)}`, t.invoice.number || t.invoice.id, `${cur(t.invoice.total, t.invoice.currency)}${t.invoice.paid_by_credit ? ' · credits applied' : ''}`) : '',
+      step('Split by Connect', `${m(t.split.site_mills)} / ${m(t.split.fee_mills)}`, `80% to ${esc(t.read.site)} · 20% Setlq`),
+    ].join('');
+  } catch { el.innerHTML = '<li class="muted">The Stripe trace is unavailable right now.</li>'; }
+}
+loadTrace();
 
 async function loadNet() {
   NET = await (await fetch('/v1/sites')).json();

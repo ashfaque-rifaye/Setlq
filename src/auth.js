@@ -1,6 +1,6 @@
 // Accounts and sessions: email + password (scrypt), an HttpOnly session cookie, and two roles: agent (buys) and site (sells).
 import crypto from 'node:crypto';
-import { db, get, run, now } from './db.js';
+import { db, get, run, now, hasColumn } from './db.js';
 
 db.exec(`
 CREATE TABLE IF NOT EXISTS users (
@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS users (
 );
 CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires_at INTEGER NOT NULL);
 `);
-try { db.exec('ALTER TABLE users ADD COLUMN site_id TEXT'); } catch { /* already there */ }
+if (!hasColumn('users', 'site_id')) try { db.exec('ALTER TABLE users ADD COLUMN site_id TEXT'); } catch { /* already there */ }
 run("UPDATE users SET role = 'site' WHERE role = 'publisher'"); // the seller role was renamed: any site, not only publishers
 
 const COOKIE = 'setlq_session';

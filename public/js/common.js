@@ -54,13 +54,15 @@ function nav(current) {
       : `<span class="muted" style="font-size:13px">${esc(u.company || u.name)}</span><button class="btn ghost small" id="logoutBtn" type="button">Log out</button>`;
     el.innerHTML = `<div class="wrap"><a class="logo" href="/">${MARK}Setlq</a>
     <nav class="links" aria-label="Main">${link('/', 'Overview')}${link('/#calc', 'Pricing')}${link('/#network', 'Network')}${app}${right}</nav>
-    <button class="theme-switch" id="themeBtn" type="button" role="switch" aria-label="Light mode"><span data-t="dark">${MOON}<i class="lbl">Dark</i></span><span data-t="light">${SUN}<i class="lbl">Light</i></span></button>
+    <button class="theme-btn" id="themeBtn" type="button"><span data-t="dark">${SUN}</span><span data-t="light">${MOON}</span></button>
     <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Menu" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>`;
     const btn = document.getElementById('themeBtn');
     const paint = () => {
       const t = document.documentElement.dataset.theme;
-      btn.setAttribute('aria-checked', String(t === 'light'));
-      btn.querySelectorAll('span').forEach((x) => x.classList.toggle('on', x.dataset.t === t));
+      // One button: the sun shows in dark mode (switch to light), the moon in light mode.
+      const label = t === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+      btn.setAttribute('aria-label', label);
+      btn.title = label;
     };
     paint();
     btn.onclick = () => {
