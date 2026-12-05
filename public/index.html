@@ -87,6 +87,30 @@
   .ai-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; margin-top: 30px; }
   .ai-grid h3 { margin: 8px 0 6px; font-size: 18px; } .ai-grid p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.55; }
   .cube { min-height: 280px; border-radius: 18px; border: 1px solid var(--border); background: var(--cube) center/cover; }
+  .hero .wrap { padding-top: 110px; }
+  .bill-hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; margin-top: 28px; align-items: center; }
+  .bill-film { border-radius: 22px; overflow: hidden; border: 1px solid var(--border); background: #000; aspect-ratio: 16 / 9; box-shadow: 0 30px 80px rgba(0,0,0,.35); }
+  .bill-film video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .bill-steps { display: grid; gap: 12px; }
+  .bstep { display: flex; gap: 16px; align-items: center; padding: 12px; border-radius: 18px; border: 1px solid var(--border); background: var(--flat); transition: transform .25s, border-color .25s; }
+  .bstep:hover { transform: translateX(4px); border-color: var(--border2); }
+  .bvis { width: 84px; height: 84px; flex: none; border-radius: 14px; background: #000 center/cover; display: grid; place-items: center; overflow: hidden; }
+  .bstep .n { font: 600 10.5px 'JetBrains Mono', monospace; letter-spacing: .05em; color: var(--muted); }
+  .bstep b { display: block; font-size: 16px; margin: 3px 0 2px; } .bstep small { color: var(--muted); font-size: 13px; }
+  .uses { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 14px; margin-top: 28px; }
+  .use { padding: 20px; border-radius: 20px; border: 1px solid var(--border); background: var(--flat); display: grid; gap: 12px; align-content: start; transition: transform .25s, border-color .25s; }
+  .use:hover { transform: translateY(-3px); border-color: var(--border2); }
+  .use-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .use-top b { display: block; font-size: 16.5px; } .use-top small { color: var(--muted); font-size: 12.5px; }
+  .use .cc { font: 600 11px 'JetBrains Mono', monospace; padding: 4px 7px; border-radius: 8px; border: 1px solid var(--border2); }
+  .use .who { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); } .use .who svg { width: 16px; height: 16px; }
+  .use q { font-size: 17px; font-weight: 600; line-height: 1.35; letter-spacing: -.01em; }
+  .use .gain { font-size: 13.5px; color: var(--muted); border-left: 2px solid var(--text); padding-left: 10px; }
+  .use-foot { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-top: 4px; border-top: 1px dashed var(--border2); }
+  .use-foot span { font: 500 11px 'JetBrains Mono', monospace; padding: 4px 8px; border-radius: 999px; border: 1px solid var(--border2); color: var(--muted); }
+  .use-foot .earn { margin-left: auto; border: 0; font-weight: 700; font-size: 12.5px; color: var(--text); padding-right: 0; }
+  @media (max-width: 900px) { .bill-hero { grid-template-columns: 1fr; } }
+  @media (max-width: 480px) { .bvis { width: 64px; height: 64px; } .bstep b { font-size: 15px; } }
 </style>
 </head>
 <body>
@@ -94,8 +118,7 @@
 
 <div class="hero">
   <div class="wrap">
-    <span class="pill"><span class="dot"></span>Live in Stripe sandbox · HTTP 402 · <span id="siteCount">10</span> sites and creators</span>
-    <h1 style="margin-top:22px"><span class="line">AI agents crawl the web.</span><span class="line sheen">Every crawl, authorized and paid.</span></h1>
+    <h1><span class="line">AI agents crawl the web.</span><span class="line sheen">Every crawl, authorized and paid.</span></h1>
     <p class="lead">Creators set a price on their pages. AI Builders' agents pay per crawl, in fractions of a cent, through Stripe. Every crawl gets a licence check and a receipt.</p>
     <div class="persona-cta cta-row">
       <a href="/signup?role=agent"><span class="pp-i" data-icon="agent"></span><span><b>I build AI agents</b><small>Get a key + $10 free credit</small></span><span class="arr">→</span></a>
@@ -153,15 +176,18 @@
   <section id="charged">
     <div class="kicker">Billing, in Stripe</div>
     <h2>Credits first. Then prepaid or postpaid.</h2>
-    <ol class="flow">
-      <li><b>1 · Free credit</b><span>$10 at signup, plus plan credits</span></li>
-      <li><b>2 · Pay per crawl</b><span>The site's own price, often under a cent</span></li>
-      <li><b>3 · Within your rules</b><span>Cap, daily budget, allowed purposes</span></li>
-      <li><b>4 · One invoice</b><span>Usage, credits applied, receipts kept</span></li>
-    </ol>
+    <div class="bill-hero">
+      <div class="bill-film"><video autoplay muted loop playsinline preload="metadata" aria-label="Setlq intro film"><source src="/video/setlq-intro.mp4" type="video/mp4"></video></div>
+      <div class="bill-steps">
+        <div class="bstep"><div class="bvis" id="bCoin"></div><div><span class="n">01 · CREDIT GRANT</span><b>Free crawl credit</b><small>$10 at signup, plus monthly plan credits.</small></div></div>
+        <div class="bstep"><div class="bvis" style="background-image:url(/img/edge-chip.webp)"></div><div><span class="n">02 · METER EVENT</span><b>Pay per crawl</b><small>The site's own price, often under a cent.</small></div></div>
+        <div class="bstep"><div class="bvis" style="background-image:url(/img/chrome-dark-knot.webp)"></div><div><span class="n">03 · YOUR RULES</span><b>Within your limits</b><small>Cap, daily budget, purposes. Else 403, free.</small></div></div>
+        <div class="bstep"><div class="bvis" style="background-image:url(/img/chrome-petals.webp)"></div><div><span class="n">04 · CHECKOUT · INVOICE</span><b>Prepaid or postpaid</b><small>Packs in Checkout, or one invoice a month.</small></div></div>
+      </div>
+    </div>
     <div class="two trace-two">
       <div class="card grid">
-        <div class="row" style="justify-content:space-between"><span class="kicker">One real crawl, traced in Stripe</span><span class="pill"><span class="dot"></span>live · sandbox</span></div>
+        <span class="kicker">One real crawl, traced in Stripe</span>
         <ol class="trace" id="trace"><li class="muted">Loading the latest paid crawl…</li></ol>
       </div>
       <div class="card grid">
@@ -225,20 +251,11 @@
   </section>
 
   <section id="network">
-    <div class="kicker">The network</div>
-    <h2 id="netHead">Every site sets its own prices.</h2>
-    <div class="card" style="margin-top:24px"><div class="scroll"><table class="table"><thead><tr><th>Site</th><th>Country</th><th>Price per crawl</th><th>Cited answer</th><th>Licensed for</th><th>Earned</th></tr></thead><tbody id="net"></tbody></table></div></div>
+    <div class="kicker">Who uses it</div>
+    <h2>Real jobs AI agents pay for. Real money creators earn.</h2>
+    <div class="uses" id="uses"></div>
   </section>
 
-  <section>
-    <div class="two" style="margin-top:0;align-items:stretch">
-      <div class="card grid">
-        <div class="row" style="justify-content:space-between"><span class="kicker">Live across the network</span><span class="pill"><span class="dot"></span>live</span></div>
-        <div class="feed" id="feed" style="max-height:360px"></div>
-      </div>
-      <div class="coin-stage card" id="coinStage"></div>
-    </div>
-  </section>
 </main>
 
 <div class="cta">
@@ -258,7 +275,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let NET = null;
 document.querySelectorAll('[data-ai]').forEach((x) => (x.outerHTML = AI_STAR));
 document.querySelectorAll('[data-icon]').forEach((x) => (x.innerHTML = PERSONA_ICON[x.dataset.icon]));
-$('coinStage').innerHTML = coin3d(innerWidth < 640 ? 170 : 230);
+$('bCoin').innerHTML = coin3d(70);
 
 // AI billing planner: the server computes every option exactly; Gemini picks how to pay and sets safe limits.
 $('aiPlan').onclick = async () => {
@@ -267,7 +284,7 @@ $('aiPlan').onclick = async () => {
   out.hidden = false; out.innerHTML = '<span class="muted">Comparing plans and payment modes…</span>';
   try {
     const r = await fetch('/api/ai/plan', { method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ site: $('cSite').value, tier: $('cTier').value, crawls: $('cCrawls').value, answers: $('cAnswers').value, seats: $('cSeats').value }) });
+      body: JSON.stringify({ site: $('cSite').value, tier: $('cTier').value, crawls: $('cCrawls').value, answers: $('cAnswers').value, seats: $('cSeats').value, custom: (() => { const pl = PLATFORMS.find((x) => x.id === $('cSite').value); return pl && { name: pl.name, price: pl.prices_usd[$('cTier').value], answer: pl.answer_usd }; })() }) });
     const p = await r.json();
     if (!r.ok) throw new Error(p.error || 'failed');
     const st = p.settings || {};
@@ -282,9 +299,47 @@ $('aiPlan').onclick = async () => {
   b.disabled = false; b.classList.remove('busy');
 };
 const PLANS = { payg: { fee: 0, credit: 0 }, pro: { fee: 49, credit: 60 }, team: { fee: 15, credit: 20, seat: true } };
+// Popular platforms, at example prices, so anyone can size a workload they know.
+const PLATFORMS = [
+  { id: 'p:youtube', name: 'YouTube', kind: 'Video transcripts', tier: 'video', answer_usd: 0.03, prices_usd: { live: 0.02, premium: 0.015, standard: 0.004, basic: 0.002, video: 0.03, image: 0.008 } },
+  { id: 'p:instagram', name: 'Instagram', kind: 'Photos, reels, posts', tier: 'image', answer_usd: 0.025, prices_usd: { live: 0.015, premium: 0.012, standard: 0.003, basic: 0.002, video: 0.025, image: 0.01 } },
+  { id: 'p:tiktok', name: 'TikTok', kind: 'Short videos', tier: 'video', answer_usd: 0.025, prices_usd: { live: 0.015, premium: 0.01, standard: 0.003, basic: 0.002, video: 0.02, image: 0.006 } },
+  { id: 'p:reddit', name: 'Reddit', kind: 'Threads and comments', tier: 'standard', answer_usd: 0.02, prices_usd: { live: 0.01, premium: 0.008, standard: 0.003, basic: 0.001, video: 0.015, image: 0.004 } },
+  { id: 'p:x', name: 'X', kind: 'Posts', tier: 'basic', answer_usd: 0.015, prices_usd: { live: 0.008, premium: 0.006, standard: 0.002, basic: 0.001, video: 0.012, image: 0.004 } },
+  { id: 'p:linkedin', name: 'LinkedIn', kind: 'Posts and articles', tier: 'standard', answer_usd: 0.03, prices_usd: { live: 0.012, premium: 0.015, standard: 0.005, basic: 0.002, video: 0.02, image: 0.006 } },
+  { id: 'p:medium', name: 'Medium', kind: 'Articles', tier: 'premium', answer_usd: 0.03, prices_usd: { live: 0.01, premium: 0.012, standard: 0.005, basic: 0.003, video: 0.02, image: 0.006 } },
+  { id: 'p:spotify', name: 'Spotify podcasts', kind: 'Episode transcripts', tier: 'video', answer_usd: 0.03, prices_usd: { live: 0.012, premium: 0.015, standard: 0.005, basic: 0.003, video: 0.025, image: 0.006 } },
+];
+const siteOf = (id) => PLATFORMS.find((x) => x.id === id) || NET.sites.find((x) => x.id === id) || NET.sites[0];
+
+// What each site on the network is used for, and what its owner gains.
+const USES = {
+  'harbourline-freight': ['Freight AI copilots', 'Quote a 40ft container, Jebel Ali to Chennai', 'Paid on every quote an AI makes, rates no longer scraped free'],
+  'ledger-and-lane': ['Trading research agents', 'Read the FX outlook before a hedge', 'Paywalled research earns per read'],
+  'meridian-health-review': ['Clinical assistants', 'Cite a peer-reviewed study in an answer', 'Licensed for answers, never for training'],
+  'statute-weekly': ['Legal AI tools', 'Pull the latest ruling on a contract case', 'Every citation is a paid, licensed read'],
+  'northwind-parts': ['Procurement agents', 'Compare part specs and stock across suppliers', 'A tenth of a cent a page, at catalog scale'],
+  'casa-lumen': ['Home-search assistants', 'Shortlist flats in Barcelona under €1,500', 'Free for people, priced for bots'],
+  'circuit-review': ['Shopping assistants', 'Recommend a laptop by tested battery life', 'Paid when AI recommends from its lab tests'],
+  'tiffin-tales-tv': ['Cooking and recipe agents', 'Turn a recipe video into steps', 'An Indian creator earns from AI, not only ads'],
+  'northlight-stock': ['Design and marketing agents', 'License a photo with caption and rights', 'Each image priced; training is opt-in'],
+  'wanderlight': ['Travel planners', 'Build a Rio itinerary from shorts and posts', 'Earns when AI plans trips with its work'],
+};
+function renderUses(earned = {}) {
+  $('uses').innerHTML = NET.sites.map((x) => {
+    const u = USES[x.id] || ['AI agents', esc(x.kind), 'Paid per crawl'];
+    const prices = Object.values(x.prices_usd);
+    const lic = Object.entries(x.policy).filter(([, v]) => v).map(([k]) => k).join(' · ');
+    return `<article class="use lift"><div class="use-top"><span><b>${esc(x.name)}</b><small>${esc(x.kind)}</small></span><span class="cc">${esc(x.country)}</span></div>
+      <div class="who">${PERSONA_ICON.agent}<span>${u[0]}</span></div>
+      <q>${u[1]}</q>
+      <div class="gain">${u[2]}</div>
+      <div class="use-foot"><span>${money(Math.min(...prices))}–${money(Math.max(...prices))}</span><span>${esc(lic)}</span><span class="earn">${money(earned[x.id]?.revenue_usd || 0)} earned</span></div></article>`;
+  }).join('');
+}
 function calc() {
   if (!NET) return;
-  const site = NET.sites.find((x) => x.id === $('cSite').value) || NET.sites[0];
+  const site = siteOf($('cSite').value);
   const tier = $('cTier').value, price = site.prices_usd[tier] ?? 0, ans = site.answer_usd;
   const crawls = Math.max(0, Number($('cCrawls').value) || 0), answers = Math.max(0, Number($('cAnswers').value) || 0);
   const plan = PLANS[$('cPlan').value], seats = Math.max(2, Number($('cSeats').value) || 2);
@@ -302,13 +357,13 @@ function calc() {
   $('cNote').textContent = `${(crawls + answers) * 30 > 0 ? ((crawls + answers) * 30).toLocaleString() + ' Stripe meter events a month. ' : ''}Pay it prepaid with packs, or postpaid on one monthly Stripe invoice.`;
 }
 function fillTiers() {
-  const site = NET.sites.find((x) => x.id === $('cSite').value) || NET.sites[0];
+  const site = siteOf($('cSite').value);
   const cur = $('cTier').value;
   $('cTier').innerHTML = Object.entries(NET.tiers).map(([k, t]) => `<option value="${k}">${esc(t.name)} · ${money(site.prices_usd[k])}</option>`).join('');
   $('cTier').value = NET.tiers[cur] ? cur : 'live';
 }
 ['cTier', 'cCrawls', 'cAnswers', 'cPlan', 'cSeats'].forEach((k) => $(k).addEventListener('input', calc));
-$('cSite').addEventListener('change', () => { fillTiers(); calc(); });
+$('cSite').addEventListener('change', () => { fillTiers(); const pl = PLATFORMS.find((x) => x.id === $('cSite').value); if (pl) $('cTier').value = pl.tier; calc(); });
 $('cRange').addEventListener('input', () => { $('cCrawls').value = $('cRange').value; calc(); });
 $('cCrawls').addEventListener('input', () => { $('cRange').value = Math.min(5000, Number($('cCrawls').value) || 0); });
 
@@ -335,39 +390,20 @@ loadTrace();
 async function loadNet() {
   NET = await (await fetch('/v1/sites')).json();
   const countries = new Set(NET.sites.map((s) => s.country));
-  $('siteCount').textContent = NET.sites.length;
-  $('netHead').textContent = `${NET.sites.length} creators, ${countries.size} countries, their own prices.`;
-  const chips = NET.sites.map((s) => `<div class="chip">${flag(s.country)} <b>${esc(s.name)}</b><small>${esc(s.kind)} · from ${money(Math.min(...Object.values(s.prices_usd)))}</small></div>`).join('');
+    const chips = NET.sites.map((s) => `<div class="chip">${flag(s.country)} <b>${esc(s.name)}</b><small>${esc(s.kind)} · from ${money(Math.min(...Object.values(s.prices_usd)))}</small></div>`).join('');
   $('marquee').innerHTML = chips + chips;
-  $('cSite').innerHTML = NET.sites.map((x) => `<option value="${x.id}">${esc(x.name)} · ${x.country}</option>`).join('');
-  $('cSite').value = 'harbourline-freight';
-  fillTiers(); calc();
+  $('cSite').innerHTML = `<optgroup label="Popular platforms (example prices)">${PLATFORMS.map((x) => `<option value="${x.id}">${esc(x.name)} · ${esc(x.kind)}</option>`).join('')}</optgroup>`
+    + `<optgroup label="On the Setlq network">${NET.sites.map((x) => `<option value="${x.id}">${esc(x.name)} · ${x.country}</option>`).join('')}</optgroup>`;
+  $('cSite').value = 'p:youtube';
+  renderUses();
+  fillTiers(); $('cTier').value = 'video'; calc();
 }
 async function load() {
   const s = await (await fetch('/api/stats')).json();
-  if (NET) {
-    const earned = Object.fromEntries(s.by_site.map((x) => [x.id, x]));
-    $('net').innerHTML = NET.sites.map((x, i) => `<tr class="netrow" style="--i:${i}"><td><b>${esc(x.name)}</b><span class="muted" style="font-size:12px">${esc(x.kind)} · ${esc(x.gate_label)}</span></td><td>${flag(x.country)} ${x.country}</td>
-      <td class="mono">${money(Math.min(...Object.values(x.prices_usd)))}–${money(Math.max(...Object.values(x.prices_usd)))}</td><td class="mono">${money(x.answer_usd)}</td>
-      <td>${Object.entries(x.policy).map(([k, v]) => `<span class="yes" style="${v ? '' : 'text-decoration:line-through;opacity:.5'}">${k}</span>`).join(' · ')}</td><td class="mono">${money(earned[x.id]?.revenue_usd || 0)}</td></tr>`).join('');
-  }
-  const feed = $('feed'); feed.innerHTML = '';
-  s.recent.slice(0, 14).forEach((r) => feed.appendChild(feedItem(r)));
-  if (!s.recent.length) feed.innerHTML = '<span class="muted" style="font-size:14px">Waiting for agents…</span>';
+  if (NET) renderUses(Object.fromEntries(s.by_site.map((x) => [x.id, x])));
 }
-function feedItem(r) {
-  const st = r.status || r.type;
-  const tag = r.type === 'topup' ? '<span class="tag">TOP-UP</span>' : st === 'paid' ? `<span class="tag">${r.kind === 'answer' ? 'ANSWER' : 'PAID'}</span>` : st === 'denied' ? '<span class="tag block">403</span>' : '<span class="tag block">402</span>';
-  const el = document.createElement('div'); el.className = 'item';
-  el.innerHTML = `${tag}<b style="white-space:nowrap">${esc(r.agent_name || r.agent || 'agent')}</b><span class="p">${esc(r.site_name || r.site || '')}${r.reason && st !== 'paid' ? ` · ${esc(r.reason)}` : ''}</span>${r.price_mills != null ? `<span class="mono">${mills(r.price_mills)}</span>` : ''}`;
-  return el;
-}
-
 let t;
-live((e) => {
-  if (['paid', 'blocked', 'denied', 'topup'].includes(e.type)) { const f = $('feed'); if (f.firstElementChild?.tagName === 'SPAN') f.innerHTML = ''; f.prepend(feedItem(e)); while (f.children.length > 14) f.lastElementChild.remove(); }
-  clearTimeout(t); t = setTimeout(load, 700);
-});
+live(() => { clearTimeout(t); t = setTimeout(load, 700); });
 loadNet().then(load);
 </script>
 </body>

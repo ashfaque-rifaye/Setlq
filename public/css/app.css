@@ -328,3 +328,29 @@ footer { border-top: 1px solid var(--border); margin-top: 80px; padding: 28px 0;
   .auth-visual h2 { font-size: 32px; }
   .persona-feats span { font-size: 12px; padding: 5px 9px; }
 }
+
+/* Sign-in visual, rebuilt as a grid: a stage on top (3D coin, renders, live-looking cards), the words below. */
+.auth-art.auth-visual { display: grid; grid-template-rows: minmax(0, 1fr) auto; animation: none; background: #000; }
+.auth-visual .stage { position: relative; z-index: 1; min-height: 380px; }
+.auth-visual .st-coin { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); }
+.auth-visual .st-img { position: absolute; width: clamp(96px, 22%, 168px); aspect-ratio: 1; object-fit: cover; border-radius: 20px; border: 1px solid rgba(255,255,255,.14); box-shadow: 0 30px 70px rgba(0,0,0,.6); animation: floaty 7s ease-in-out infinite; }
+.auth-visual .st-a { left: 7%; top: 12%; }
+.auth-visual .st-b { right: 7%; top: 30%; animation-delay: -3.5s; }
+.auth-visual .st-card { position: absolute; display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--border2); background: color-mix(in srgb, var(--bg) 72%, transparent); backdrop-filter: blur(14px); box-shadow: 0 18px 50px rgba(0,0,0,.45); font-size: 13px; animation: floaty 8s ease-in-out infinite; white-space: nowrap; }
+.auth-visual .st-card b { display: block; font-size: 13.5px; } .auth-visual .st-card small { color: var(--muted); font-size: 11.5px; }
+.auth-visual .st-c1 { left: 10%; bottom: 6%; animation-delay: -2s; }
+.auth-visual .st-c2 { right: 9%; bottom: 16%; animation-delay: -5s; }
+.auth-art.auth-visual .in { position: relative; inset: auto; z-index: 1; padding: 8px 36px 34px; }
+.auth-art.auth-visual h2 { margin: 0 0 8px; }
+.auth-art.auth-visual p { margin: 0; }
+[data-theme="light"] .auth-art.auth-visual { background: var(--bg); }
+[data-theme="light"] .auth-visual .st-img { border-color: rgba(0,0,0,.1); box-shadow: 0 24px 50px rgba(0,0,0,.18); }
+@media (max-width: 640px) {
+  .auth-visual .stage { min-height: 300px; }
+  .auth-visual .st-coin { top: 44%; }
+  .auth-visual .st-img { width: 78px; border-radius: 14px; }
+  .auth-visual .st-a { left: 5%; top: 6%; } .auth-visual .st-b { right: 5%; top: 30%; }
+  .auth-visual .st-card { padding: 8px 10px; font-size: 12px; }
+  .auth-visual .st-c1 { left: 4%; bottom: 4%; } .auth-visual .st-c2 { right: 4%; bottom: 20%; }
+  .auth-art.auth-visual .in { padding: 4px 20px 24px; }
+}

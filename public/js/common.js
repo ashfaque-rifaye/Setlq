@@ -116,6 +116,20 @@ function toast(msg, ms = 3800) {
 }
 
 function live(onEvent) {
+  // On Vercel, events come from the shared database every 2.5 s; on one server, a live stream.
+  if (/\.vercel\.app$/.test(location.hostname)) {
+    let cursor = 0;
+    const tick = async () => {
+      try {
+        const r = await (await fetch(`/api/events/poll?after=${cursor}`)).json();
+        cursor = r.cursor;
+        r.events.forEach((e) => { try { onEvent(e); } catch {} });
+      } catch {}
+      setTimeout(tick, document.hidden ? 8000 : 2500);
+    };
+    tick();
+    return null;
+  }
   const es = new EventSource('/api/events');
   es.onmessage = (m) => { try { onEvent(JSON.parse(m.data)); } catch {} };
   return es;
@@ -142,6 +156,7 @@ function countTo(el, to, fmt = (v) => v.toFixed(0), ms = 700) {
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
   const seen = new WeakSet();
   const scan = () => document.querySelectorAll('main .card, main .stat, main h1, main h2, [data-reveal]').forEach((el) => {
+    if (el.closest('.auth')) return;
     if (seen.has(el)) return; seen.add(el);
     const sib = el.parentElement ? [...el.parentElement.children].indexOf(el) : 0;
     el.style.setProperty('--d', `${Math.min(sib, 6) * 70}ms`);

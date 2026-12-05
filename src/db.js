@@ -18,7 +18,7 @@ const raw = TURSO_URL ? new Database(file, { syncUrl: TURSO_URL, authToken: TURS
 if (TURSO_URL) raw.sync(); else raw.exec('PRAGMA journal_mode = WAL');
 
 // Every table name in Setlq's SQL becomes setlq_<name>, in one place.
-const TABLES = 'agents|ledger|reads|pages|stripe_events|fulfilled|settings|holds|disputes|payouts|sites|rules|page_cache|users|sessions|spend_tokens';
+const TABLES = 'agents|ledger|reads|pages|stripe_events|fulfilled|settings|holds|disputes|payouts|sites|rules|page_cache|users|sessions|spend_tokens|events';
 const TABLE_RE = new RegExp(String.raw`\b(FROM|JOIN|INTO|UPDATE|TABLE|EXISTS)\s+(${TABLES})\b`, 'gi');
 export const prefixTables = (sql) => sql.replace(TABLE_RE, (_, kw, t) => `${kw} setlq_${t}`);
 const stmts = new Map();

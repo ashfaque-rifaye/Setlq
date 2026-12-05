@@ -68,7 +68,24 @@ function emit(evt) {
   if (evt.type === 'topup' && evt.agent_id && !evt.agent) evt = { ...evt, agent: get('SELECT name FROM agents WHERE id = ?', evt.agent_id)?.name };
   const data = `data: ${JSON.stringify({ ...evt, at: now() })}\n\n`;
   for (const res of clients) res.write(data);
+  // On Vercel a payment's webhook and the page watching it can run on different instances:
+  // keep the event in the shared database so every page sees it within seconds.
+  if (process.env.VERCEL) {
+    try {
+      run('INSERT INTO events (at, json) VALUES (?, ?)', now(), JSON.stringify({ ...evt, at: now() }));
+      if (Math.random() < 0.05) run('DELETE FROM events WHERE at < ?', now() - 3600000);
+    } catch (e) { console.error('event log:', e.message); }
+  }
 }
+if (process.env.VERCEL) run('CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, json TEXT NOT NULL)');
+// Events since a cursor, for pages polling on Vercel. The first call returns the cursor only.
+app.get('/api/events/poll', (req, res) => {
+  if (!process.env.VERCEL) return res.json({ cursor: 0, events: [] });
+  const after = Number(req.query.after);
+  if (!Number.isFinite(after) || after <= 0) return res.json({ cursor: get('SELECT COALESCE(MAX(id), 0) AS m FROM events').m, events: [] });
+  const rows = all('SELECT id, json FROM events WHERE id > ? ORDER BY id LIMIT 50', after);
+  res.json({ cursor: rows.length ? rows[rows.length - 1].id : after, events: rows.map((r) => JSON.parse(r.json)) });
+});
 app.get('/api/events', (req, res) => {
   res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
   res.flushHeaders();
@@ -845,14 +862,18 @@ app.post('/api/ai/plan', wrap(async (req) => {
   const tier = TIERS[b.tier] ? b.tier : 'live';
   const clamp = (v, max) => Math.max(0, Math.min(max, Math.round(Number(v) || 0)));
   const crawls = clamp(b.crawls, 1000000), answers = clamp(b.answers, 100000), seats = Math.max(2, clamp(b.seats, 50) || 2);
-  const price = priceOf(site, tier) / 1000, answerPrice = site.answer_mills / 1000;
+  // A popular-platform preset from the calculator brings its own example prices.
+  const c = b.custom && typeof b.custom === 'object' ? b.custom : null;
+  const num = (v, d) => (Number.isFinite(Number(v)) ? Math.max(0, Math.min(1, Number(v))) : d);
+  const price = c ? num(c.price, 0.005) : priceOf(site, tier) / 1000, answerPrice = c ? num(c.answer, 0.02) : site.answer_mills / 1000;
+  const siteName = c ? String(c.name || 'Platform').slice(0, 40) : site.name;
   const usage = (crawls * price + answers * answerPrice) * 30;
   const options = [
     { label: 'Pay as you go', monthly: Math.max(0, usage - 10) },
     { label: 'Pro', monthly: 49 + Math.max(0, usage - 60) },
     { label: `Team (${seats} seats)`, monthly: 15 * seats + Math.max(0, usage - 20 * seats) },
   ].map((o) => ({ ...o, monthly: +o.monthly.toFixed(2) }));
-  return planBudget({ site: site.name, tier: TIERS[tier].name, price, answerPrice, crawls, answers, seats, usage, events: (crawls + answers) * 30, options });
+  return planBudget({ site: siteName, tier: TIERS[tier].name, price, answerPrice, crawls, answers, seats, usage, events: (crawls + answers) * 30, options });
 }));
 
 app.get('/api/stats', (req, res) => {
