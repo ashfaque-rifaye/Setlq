@@ -118,10 +118,10 @@ function toast(msg, ms = 3800) {
 function live(onEvent) {
   // On Vercel, events come from the shared database every 2.5 s; on one server, a live stream.
   if (/\.vercel\.app$/.test(location.hostname)) {
-    let cursor = 0;
+    let cursor = null;
     const tick = async () => {
       try {
-        const r = await (await fetch(`/api/events/poll?after=${cursor}`)).json();
+        const r = await (await fetch(cursor === null ? '/api/events/poll' : `/api/events/poll?after=${cursor}`)).json();
         cursor = r.cursor;
         r.events.forEach((e) => { try { onEvent(e); } catch {} });
       } catch {}

@@ -81,8 +81,9 @@ if (process.env.VERCEL) run('CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMA
 // Events since a cursor, for pages polling on Vercel. The first call returns the cursor only.
 app.get('/api/events/poll', (req, res) => {
   if (!process.env.VERCEL) return res.json({ cursor: 0, events: [] });
+  // No cursor yet: hand back where the log ends. A cursor of 0 means "from the first event".
   const after = Number(req.query.after);
-  if (!Number.isFinite(after) || after <= 0) return res.json({ cursor: get('SELECT COALESCE(MAX(id), 0) AS m FROM events').m, events: [] });
+  if (req.query.after === undefined || !Number.isFinite(after) || after < 0) return res.json({ cursor: get('SELECT COALESCE(MAX(id), 0) AS m FROM events').m, events: [] });
   const rows = all('SELECT id, json FROM events WHERE id > ? ORDER BY id LIMIT 50', after);
   res.json({ cursor: rows.length ? rows[rows.length - 1].id : after, events: rows.map((r) => JSON.parse(r.json)) });
 });
