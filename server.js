@@ -4,7 +4,7 @@ import express from 'express';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { get, all, run, now, moveCredits, syncDb } from './src/db.js';
+import { db, get, all, run, now, moveCredits, syncDb } from './src/db.js';
 import { TIERS } from './src/content.js';
 import { MOCK_SITES, MOCK_PAGES, mockPageByUrl, defaultRules, matchRule, PURPOSES, GATES, CONNECTORS } from './src/sites.js';
 import { packagePage, tierPage, retrieve, answer, aiState, reviewSpend, draftSiteSetup, planBudget } from './src/ai.js';
@@ -26,13 +26,18 @@ const hash = (k) => crypto.createHash('sha256').update(k).digest('hex');
 
 // ---- sites, their paid paths and prices ----
 const DEMO_SITE = 'harbourline-freight'; // the site the one-click demo owner manages
+// Seeds read the local copy first and write only what's missing: each write is a round trip to the
+// Turso primary, and a cold start that rewrote all of them took tens of seconds.
 for (const s of MOCK_SITES) {
-  run(`INSERT OR IGNORE INTO sites (id, name, kind, domain, country, gate, licence, prices_json, answer_mills, policy_json, connector, connected_at, mock, created_at)
+  if (!get('SELECT 1 AS x FROM sites WHERE id = ? OR domain = ?', s.id, s.domain)) run(`INSERT OR IGNORE INTO sites (id, name, kind, domain, country, gate, licence, prices_json, answer_mills, policy_json, connector, connected_at, mock, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'hosted', ?, 1, ?)`, s.id, s.name, s.kind, s.domain, s.country, s.gate, s.licence, JSON.stringify(s.prices), s.answer_mills, JSON.stringify(s.policy), now(), now());
-  for (const r of defaultRules(s)) run('INSERT OR IGNORE INTO rules (id, site_id, pattern, tier, label, enabled) VALUES (?, ?, ?, ?, ?, 1)', id('rul'), s.id, r.pattern, r.tier, r.label);
+  for (const r of defaultRules(s)) if (!get('SELECT 1 AS x FROM rules WHERE site_id = ? AND pattern = ?', s.id, r.pattern)) run('INSERT OR IGNORE INTO rules (id, site_id, pattern, tier, label, enabled) VALUES (?, ?, ?, ?, ?, 1)', id('rul'), s.id, r.pattern, r.tier, r.label);
 }
 // Sample sites that were retired from the network: remove them and their traffic.
 for (const gone of ['chennai-tech-daily']) {
+  const left = get('SELECT 1 AS x FROM sites WHERE id = ?', gone) || get('SELECT 1 AS x FROM rules WHERE site_id = ?', gone)
+    || get('SELECT 1 AS x FROM reads WHERE site_id = ? OR site_id IS NULL', gone) || get('SELECT 1 AS x FROM users WHERE site_id = ?', gone);
+  if (!left) continue;
   run('DELETE FROM rules WHERE site_id = ?', gone); run('DELETE FROM reads WHERE site_id = ? OR site_id IS NULL', gone); run('DELETE FROM sites WHERE id = ?', gone);
   run('UPDATE users SET site_id = ?, company = ? WHERE site_id = ?', DEMO_SITE, 'Harbourline Freight', gone);
 }
@@ -77,7 +82,7 @@ function emit(evt) {
     } catch (e) { console.error('event log:', e.message); }
   }
 }
-if (process.env.VERCEL) run('CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, json TEXT NOT NULL)');
+if (process.env.VERCEL) db.exec('CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, json TEXT NOT NULL)');
 // Events since a cursor, for pages polling on Vercel. The first call returns the cursor only.
 app.get('/api/events/poll', (req, res) => {
   if (!process.env.VERCEL) return res.json({ cursor: 0, events: [] });
@@ -148,7 +153,7 @@ app.use(express.static(path.join(here, 'public'), { extensions: ['html'] }));
 const keyFrom = (req) => (req.get('authorization') || '').match(/^Bearer\s+((?:stq|spt)_\S+)/i)?.[1] || req.get('setlq-key') || null;
 // Single-use spend tokens (agentic commerce): an agent can hand one to a sub-agent or a checkout. It works once,
 // up to a set amount, optionally on one site only, and expires in minutes.
-run('CREATE TABLE IF NOT EXISTS spend_tokens (id TEXT PRIMARY KEY, agent_id TEXT, token_hash TEXT UNIQUE, max_mills INTEGER, site_id TEXT, used_at INTEGER, used_read TEXT, expires_at INTEGER, created_at INTEGER)');
+db.exec('CREATE TABLE IF NOT EXISTS spend_tokens (id TEXT PRIMARY KEY, agent_id TEXT, token_hash TEXT UNIQUE, max_mills INTEGER, site_id TEXT, used_at INTEGER, used_read TEXT, expires_at INTEGER, created_at INTEGER)');
 const agentByKey = (key) => {
   if (!key) return null;
   if (key.startsWith('spt_')) {

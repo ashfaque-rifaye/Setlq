@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires_at INTEGER NOT NULL);
 `);
 if (!hasColumn('users', 'site_id')) try { db.exec('ALTER TABLE users ADD COLUMN site_id TEXT'); } catch { /* already there */ }
-run("UPDATE users SET role = 'site' WHERE role = 'publisher'"); // the seller role was renamed: any site, not only publishers
+if (get("SELECT 1 AS x FROM users WHERE role = 'publisher'")) run("UPDATE users SET role = 'site' WHERE role = 'publisher'"); // the seller role was renamed: any site, not only publishers
 
 const COOKIE = 'setlq_session';
 const DAY = 86400000;
