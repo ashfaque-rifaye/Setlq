@@ -244,3 +244,29 @@ export async function disputeNarrative(d) {
     return { text: `${d.n} paid crawls totalling $${d.total} were made with this customer's API key between ${d.first} and ${d.last}, each within the spending rules the customer set and each with a receipt. The full receipt log is attached as access activity.`, generated_by: 'template' };
   }
 }
+
+// Budget planner on the overview: the costs are computed exactly in code; the model picks the best way to pay
+// for this workload and gives concrete settings (plan, prepaid or postpaid, limit, daily budget, cap).
+export async function planBudget(d) {
+  const facts = `Workload: ${d.crawls} paid crawls a day at ${d.site} (${d.tier}, $${d.price.toFixed(3)} each) and ${d.answers} cited answers a day ($${d.answerPrice.toFixed(3)} each).
+Usage: $${d.usage.toFixed(2)} a month (30 days), ${d.events.toLocaleString()} Stripe meter events.
+Options per month: ${d.options.map((o) => `${o.label} $${o.monthly.toFixed(2)}`).join('; ')}.`;
+  const best = d.options.reduce((a, b) => (b.monthly < a.monthly ? b : a));
+  try {
+    const raw = await ask(FAST, 'You are a billing advisor for AI agents that pay per web crawl through Stripe. Use only the numbers given. Reply with JSON only.',
+      `${facts}\n\nReturn JSON: {"pick": one option label exactly as given, "mode": "prepaid" or "postpaid", "summary": one sentence with the monthly cost, "settings": {"daily_budget_usd": number, "max_per_crawl_usd": number, "postpaid_limit_usd": number or null, "auto_topup": true or false}, "tips": [2 or 3 short, specific ways to spend less on this workload]}. Prefer the cheapest option unless the difference is under $5 and another gives more headroom.`, 700);
+    const out = parseJson(raw);
+    if (!d.options.some((o) => o.label === out.pick)) out.pick = best.label;
+    return { ...out, monthly_usd: d.options.find((o) => o.label === out.pick).monthly, generated_by: usageOf(raw)?.model };
+  } catch {
+    const daily = +(d.usage / 30 * 1.25).toFixed(2);
+    const big = d.usage > 50;
+    return {
+      pick: best.label, mode: big ? 'postpaid' : 'prepaid', monthly_usd: best.monthly,
+      summary: `${best.label} is cheapest for this workload at $${best.monthly.toFixed(2)} a month.`,
+      settings: { daily_budget_usd: Math.max(1, daily), max_per_crawl_usd: +(Math.max(d.price, d.answerPrice) * 1.5).toFixed(3), postpaid_limit_usd: big ? Math.ceil(d.usage * 1.2) : null, auto_topup: !big },
+      tips: [d.answers ? `Answers cost $${d.answerPrice.toFixed(3)}; crawling the source page instead costs $${d.price.toFixed(3)}.` : 'Preflight with /v1/authorize: it is free and shows the price first.', 'Set a daily budget about 25% above a normal day to stop runaway loops.'],
+      generated_by: 'rules-fallback',
+    };
+  }
+}

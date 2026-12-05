@@ -20,8 +20,42 @@
   .hero h1 .line + .line { animation-delay: .15s; }
   .hero p.lead { font-size: clamp(17px, 1.6vw, 20px); max-width: 660px; color: var(--muted); margin: 22px 0 30px; animation: rise .9s .3s cubic-bezier(.2,.8,.2,1) both; }
   .hero .row.cta-row { animation: rise .9s .45s cubic-bezier(.2,.8,.2,1) both; }
-  .live { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-top: 48px; }
-  .live .card { padding: 18px; backdrop-filter: blur(10px); }
+  .feats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-top: 44px; animation: rise .9s .6s cubic-bezier(.2,.8,.2,1) both; }
+  .feat { display: grid; gap: 2px; padding: 16px; border-radius: 16px; border: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 55%, transparent); backdrop-filter: blur(12px); }
+  .feat .fi { font-size: 20px; font-weight: 700; line-height: 1.2; margin-bottom: 6px; }
+  .feat b { font-size: 14.5px; } .feat small { color: var(--muted); font-size: 12.5px; }
+  .vis-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 30px; }
+  .vis { border-radius: 20px; border: 1px solid var(--border); background: var(--flat); overflow: hidden; display: flex; flex-direction: column; }
+  .vis-img { aspect-ratio: 4 / 3; background: #000 center/cover; transition: transform .8s cubic-bezier(.2,.8,.2,1); }
+  .vis:hover .vis-img { transform: scale(1.05); }
+  .vis-body { padding: 18px 20px 22px; position: relative; background: var(--flat); }
+  .vis .n { font: 600 12px 'JetBrains Mono', monospace; color: var(--muted); letter-spacing: .04em; }
+  .vis h3 { font-size: 21px; margin: 8px 0 6px; } .vis p { margin: 0; color: var(--muted); font-size: 14.5px; }
+  .ai-btn { width: 100%; justify-content: center; gap: 8px; }
+  .ai-btn.busy .ai-star { animation: star-spin 1s linear infinite; }
+  @keyframes star-spin { to { transform: rotate(360deg); } }
+  .ai-out { border: 1px solid var(--border2); border-radius: 14px; padding: 14px 16px; background: var(--ghost); display: grid; gap: 8px; font-size: 14px; }
+  .ai-out[hidden] { display: none; }
+  .ai-out p { margin: 0; }
+  .ai-pick { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; } .ai-pick span { color: var(--muted); font-size: 12.5px; } .ai-pick .mono { margin-left: auto; }
+  .ai-set { display: flex; flex-wrap: wrap; gap: 6px; } .ai-set span { font-size: 12.5px; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--border2); color: var(--muted); } .ai-set b { color: var(--text); }
+  .ai-out ul { margin: 0; padding-left: 18px; color: var(--muted); }
+  .ai-band { position: relative; margin-top: 84px; padding: 0; border-radius: 24px; overflow: hidden; border: 1px solid var(--border); min-height: 300px; display: grid; align-items: end; isolation: isolate; }
+  .band-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.2) brightness(.75); z-index: -2; }
+  [data-theme="light"] .band-video { filter: grayscale(1) invert(1) contrast(.9); opacity: .6; }
+  .ai-band::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 85%, transparent), transparent 75%); }
+  .band-in { padding: 40px; } .band-in h2 { margin-top: 14px; }
+  .ai-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
+  .ai-card { padding: 18px; } .ai-ic { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border2); font-size: 16px; }
+  .ai-grid h3 { margin: 12px 0 4px; font-size: 16px; } .ai-grid p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; align-items: center; }
+  .split-img { aspect-ratio: 16 / 10; border-radius: 22px; border: 1px solid var(--border); background: #000 center/cover; }
+  .media-rows { display: grid; margin-top: 18px; } .media-rows div { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px dashed var(--border2); }
+  .conn { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .conn span { font-size: 13px; color: var(--muted); padding: 8px 12px; border: 1px solid var(--border2); border-radius: 12px; } .conn b { color: var(--text); margin-right: 4px; }
+  .coin-stage { display: grid; place-items: center; min-height: 340px; background: radial-gradient(circle at 50% 45%, var(--ghost), transparent 70%), var(--flat); }
+  .cta .persona-cta { margin: 0 auto; }
+  @media (max-width: 900px) { .feats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .vis-grid, .split { grid-template-columns: 1fr; } .ai-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 480px) { .feats .feat:last-child { grid-column: span 2; } .band-in { padding: 24px; } .ai-card { padding: 14px; } .ai-grid h3 { font-size: 14.5px; } }
   section { padding: 84px 0 0; scroll-margin-top: 70px; }
   section h2 { font-size: clamp(30px, 3.6vw, 46px); line-height: 1.05; max-width: 800px; margin: 10px 0 14px; }
   section .sub { color: var(--muted); max-width: 680px; font-size: 17px; }
@@ -60,20 +94,19 @@
 
 <div class="hero">
   <div class="wrap">
-    <span class="pill"><span class="dot"></span>Live in Stripe sandbox · HTTP 402 · <span id="siteCount">11</span> sites and creators</span>
+    <span class="pill"><span class="dot"></span>Live in Stripe sandbox · HTTP 402 · <span id="siteCount">10</span> sites and creators</span>
     <h1 style="margin-top:22px"><span class="line">AI agents crawl the web.</span><span class="line sheen">Every crawl, authorized and paid.</span></h1>
-    <p class="lead">Any site or creator can charge AI agents per crawl: news and research, product catalogs, freight rate cards, listings, case law, members-only pages, and videos, photos and social posts. A Setlq connector checks every bot request against the site's licence and the agent's own spending rules, then charges crawl credits, prepaid balance or postpaid usage in Stripe and returns a receipt.</p>
-    <div class="row cta-row">
-      <a class="btn" href="/signup?role=agent">Get a key + $10 free</a>
-      <a class="btn ghost" href="/signup?role=site">Charge bots on my site</a>
-      <a class="btn ghost" href="/login">Try a demo account</a>
+    <p class="lead">Creators set a price on their pages. AI Builders' agents pay per crawl, in fractions of a cent, through Stripe. Every crawl gets a licence check and a receipt.</p>
+    <div class="persona-cta cta-row">
+      <a href="/signup?role=agent"><span class="pp-i" data-icon="agent"></span><span><b>I build AI agents</b><small>Get a key + $10 free credit</small></span><span class="arr">→</span></a>
+      <a href="/signup?role=site"><span class="pp-i" data-icon="site"></span><span><b>I own content</b><small>Charge the bots that crawl me</small></span><span class="arr">→</span></a>
     </div>
-    <div class="live" aria-live="polite">
-      <div class="card stat"><div class="l">Paid to sites by AI agents</div><div class="v" id="l-rev">$0.000</div></div>
-      <div class="card stat"><div class="l">Paid crawls and answers</div><div class="v" id="l-sold">0</div></div>
-      <div class="card stat"><div class="l">402: bots asked to pay</div><div class="v" id="l-blocked">0</div></div>
-      <div class="card stat"><div class="l">403: refused by policy</div><div class="v" id="l-denied">0</div></div>
-      <div class="card stat"><div class="l">Paid across borders</div><div class="v" id="l-abroad">0%</div></div>
+    <div class="feats">
+      <div class="feat"><span class="fi mono">402</span><b>Pay before the page</b><small>Unpaid bots get HTTP 402</small></div>
+      <div class="feat"><span class="fi mono">$.002</span><b>Sub-cent prices</b><small>Creators set every price</small></div>
+      <div class="feat"><span class="fi">◐</span><b>Credits, prepaid, postpaid</b><small>All billed in Stripe</small></div>
+      <div class="feat"><span class="fi"><i data-ai></i></span><b>AI-ready pages</b><small>Gemini packages each page</small></div>
+      <div class="feat"><span class="fi">⊕</span><b>Any currency</b><small>9 countries, local pricing</small></div>
     </div>
   </div>
 </div>
@@ -81,16 +114,19 @@
 <div class="marquee-wrap"><div class="marquee" aria-label="Sites on the Setlq network"><div class="track" id="marquee"></div></div></div>
 
 <main class="wrap">
-  <section>
-    <div class="kicker">The problem</div>
-    <h2>Bots take the page. The site gets nothing, and nobody checks who is allowed.</h2>
-    <p class="sub">AI crawlers fetch news, prices, listings and paywalled research millions of times a day. Sites can only block them all or let them all in. And an agent has no way to prove it is allowed to spend money, or on what. A charge of a third of a cent is also too small for a normal card payment.</p>
+  <section id="how">
+    <div class="kicker">How it works</div>
+    <h2>Bots take pages for free today. Setlq puts a price and a licence on every crawl.</h2>
+    <div class="vis-grid">
+      <article class="vis lift"><div class="vis-img" style="background-image:url(/img/edge-chip.webp)"></div><div class="vis-body"><span class="n">01 · THE GATE</span><h3>Pay before the page</h3><p>No payment: HTTP 402. Outside the licence: 403, nothing charged.</p></div></article>
+      <article class="vis lift"><div class="vis-img" style="background-image:url(/img/chrome-cube.webp)"></div><div class="vis-body"><span class="n">02 · <i data-ai></i> AI-READY</span><h3>Pages become data</h3><p>Gemini turns each page into clean JSON and markdown. Packaged once, sold many times.</p></div></article>
+      <article class="vis lift"><div class="vis-img" style="background-image:url(/img/edge-planet.webp)"></div><div class="vis-body"><span class="n">03 · PAID</span><h3>Paid, anywhere</h3><p>Credit drops by a fraction of a cent. The creator earns 80%, in any currency.</p></div></article>
+    </div>
   </section>
 
   <section id="calc">
-    <div class="kicker">Cost calculator</div>
-    <h2>What will your agent pay? What will a site earn?</h2>
-    <p class="sub">Pick a site, the kind of content and how much your agent reads. Prices are the site's own, live from the network.</p>
+    <div class="row" style="gap:10px"><span class="kicker">Cost calculator</span><span class="ai-chip"><i data-ai></i> AI PLANNER</span></div>
+    <h2>What will your agent pay?</h2>
     <div class="two">
       <div class="card grid">
         <div class="calc-in">
@@ -102,7 +138,8 @@
           <div><label for="cSeats">Seats (Team)</label><input id="cSeats" type="number" min="2" max="50" value="3"></div>
         </div>
         <input id="cRange" type="range" min="0" max="5000" step="50" value="500" aria-label="Paid crawls a day">
-        <div class="checks-mini" id="checksMini"></div>
+        <button class="btn ai-btn" id="aiPlan" type="button"><i data-ai></i> Plan my billing with AI</button>
+        <div class="ai-out" id="aiOut" hidden></div>
       </div>
       <div class="card grid calc-out">
         <div class="kicker">Per month (30 days)</div>
@@ -114,16 +151,14 @@
   </section>
 
   <section id="charged">
-    <div class="kicker">How agents are charged</div>
-    <h2>Crawl credits, prepaid or postpaid. Pay per crawl.</h2>
-    <div class="card" style="margin-top:30px">
-      <ol class="flow">
-        <li><b>1 · Credits first</b><span>$10 of free crawl credits at signup and your plan's monthly credits, as Stripe credit grants. Then prepay with packs in Stripe Checkout (local currency), or go postpaid: one usage invoice a month, up to your limit.</span></li>
-        <li><b>2 · Each crawl draws credit</b><span>The site's own price is taken from your balance: often under a cent. Free paths cost nothing.</span></li>
-        <li><b>3 · Only inside your rules</b><span>A cap per crawl, a daily budget and allowed purposes. Outside them: 403, no charge.</span></li>
-        <li><b>4 · Receipt and invoice</b><span>Every charge returns a receipt and a Stripe meter event. The monthly invoice shows usage, paid by your credit: $0 due.</span></li>
-      </ol>
-    </div>
+    <div class="kicker">Billing, in Stripe</div>
+    <h2>Credits first. Then prepaid or postpaid.</h2>
+    <ol class="flow">
+      <li><b>1 · Free credit</b><span>$10 at signup, plus plan credits</span></li>
+      <li><b>2 · Pay per crawl</b><span>The site's own price, often under a cent</span></li>
+      <li><b>3 · Within your rules</b><span>Cap, daily budget, allowed purposes</span></li>
+      <li><b>4 · One invoice</b><span>Usage, credits applied, receipts kept</span></li>
+    </ol>
     <div class="two trace-two">
       <div class="card grid">
         <div class="row" style="justify-content:space-between"><span class="kicker">One real crawl, traced in Stripe</span><span class="pill"><span class="dot"></span>live · sandbox</span></div>
@@ -145,66 +180,54 @@
           <a class="sx" href="https://docs.stripe.com/connect" target="_blank" rel="noopener"><b>Connect</b><span>80 / 20 split</span></a>
           <a class="sx" href="https://docs.stripe.com/webhooks" target="_blank" rel="noopener"><b>Webhooks</b><span>signed · deduped</span></a>
         </div>
-        <a class="muted sx-foot" href="https://github.com/ashfaque-rifaye/Setlq" target="_blank" rel="noopener">Source on GitHub →</a>
       </div>
     </div>
   </section>
 
-  <section>
-    <div class="kicker">Creators and media</div>
-    <h2>Videos, photos and posts are crawled too. Now they are paid for.</h2>
-    <p class="sub">Agents pull transcripts from videos, captions and full-size files from photo libraries, and text from social posts. On Setlq each one has a price: a video or short, a photo, a post. A paid crawl returns the transcript or caption plus a ten-minute link to the file, tied to the receipt.</p>
-    <div class="steps">
-      <div class="card lift"><div class="n">VIDEO · $0.020–0.040</div><h3>Videos and shorts</h3><p>Transcript, chapters and a short-lived clip link. Creators choose whether training is allowed.</p></div>
-      <div class="card lift"><div class="n">IMAGE · $0.006–0.015</div><h3>Photos and galleries</h3><p>Caption, alt text, licence and the full-size file, priced per image by the library or photographer.</p></div>
-      <div class="card lift"><div class="n">POSTS · $0.002</div><h3>Social posts</h3><p>Text posts from a creator's own site or feed, quoted with credit and a link.</p></div>
-      <div class="card lift"><div class="n">WHERE IT RUNS</div><h3>Creator sites and media CDNs</h3><p>The connector sits in front of the creator's own site or media server. Large video and social platforms could run the same gate for their creators; that is the next step, not part of this demo.</p></div>
+  <section id="ai" class="ai-band">
+    <video class="band-video" autoplay muted loop playsinline aria-hidden="true"><source src="/video/ora-loop.webm" type="video/webm"><source src="/video/ora-loop.mp4" type="video/mp4"></video>
+    <div class="band-in">
+      <span class="ai-chip"><i data-ai></i> AI IN SETLQ</span>
+      <h2>AI on both sides of every crawl.</h2>
+      <p class="sub">Gemini does the work; Claude is the backup. Creators set the prices; AI only suggests.</p>
     </div>
   </section>
+  <div class="ai-grid">
+    <div class="card lift ai-card"><span class="ai-ic"><i data-ai></i></span><h3>Pages become data</h3><p>Every paid page as JSON and markdown.</p></div>
+    <div class="card lift ai-card"><span class="ai-ic"><i data-ai></i></span><h3>Cited answers</h3><p>Answers from paid pages only, every claim cited.</p></div>
+    <div class="card lift ai-card"><span class="ai-ic"><i data-ai></i></span><h3>Setup from your terms</h3><p>Paste your terms: AI drafts licence and paid paths.</p></div>
+    <div class="card lift ai-card"><span class="ai-ic"><i data-ai></i></span><h3>Billing planner</h3><p>Picks the cheapest plan and safe limits.</p></div>
+    <div class="card lift ai-card"><span class="ai-ic"><i data-ai></i></span><h3>Spending review</h3><p>Reads 7 days of crawls, proposes rules.</p></div>
+    <div class="card lift ai-card"><span class="ai-ic"><i data-ai></i></span><h3>Dispute evidence</h3><p>Writes the case from the receipt log.</p></div>
+    <div class="card lift ai-card"><span class="ai-ic"><i data-ai></i></span><h3>Token metering</h3><p>Model tokens billed at cost plus a markup.</p></div>
+    <div class="card lift ai-card"><span class="ai-ic"><i data-ai></i></span><h3>MCP and spend tokens</h3><p>Assistants crawl as tools, with single-use tokens.</p></div>
+  </div>
 
   <section>
-    <div class="kicker">Connect any site</div>
-    <h2>One connector in front of your pages. You choose what costs money.</h2>
-    <p class="sub">Install a connector on your own server. People pass straight through. AI agents are checked and charged before your page is served. Pick paid paths like <span class="mono">/research/*</span> or <span class="mono">/pricing</span> and set the price of each tier.</p>
-    <div class="steps">
-      <div class="card lift"><div class="n">NODE / EXPRESS</div><h3>One line of middleware</h3><p><span class="mono">app.use(setlq({ siteId, siteKey }))</span> in front of your routes.</p></div>
-      <div class="card lift"><div class="n">CLOUDFLARE WORKER</div><h3>Any host, no code changes</h3><p>Route your domain through the worker: WordPress, Shopify, static sites, anything.</p></div>
-      <div class="card lift"><div class="n">NGINX</div><h3>auth_request</h3><p>Nginx asks Setlq before serving a bot; people never touch the check.</p></div>
-    </div>
-  </section>
-
-  <section id="ai">
-    <div class="kicker">AI in Setlq</div>
-    <h2>AI on both sides of every crawl.</h2>
-    <p class="sub">Agents are the customers, and AI does the work they pay for. Gemini runs it, with Claude as backup. Owners stay in charge of prices; AI only suggests.</p>
-    <div class="ai-grid">
-      <div class="card lift"><div class="n">PACKAGE</div><h3>Pages become data</h3><p>AI turns each paid page, video transcript or photo caption into clean JSON and markdown: summary, key points, entities. Packaged once, sold many times.</p></div>
-      <div class="card lift"><div class="n">ANSWER</div><h3>Cited answers</h3><p>AI answers from paid pages only and cites every claim. The site that answers is paid its answer price.</p></div>
-      <div class="card lift"><div class="n">SUGGEST</div><h3>Site setup from your terms</h3><p>Paste your terms of use and some URLs: AI drafts your licence, allowed uses and paid paths with tiers. You review, apply and set the prices.</p></div>
-      <div class="card lift"><div class="n">METER</div><h3>AI token metering</h3><p>Model tokens on each answer are metered in Stripe at wholesale cost plus a markup, on the agent's usage invoice.</p></div>
-      <div class="card lift"><div class="n">MCP</div><h3>Tools for AI assistants</h3><p>Setlq is an MCP server at <span class="mono">/mcp</span>: assistants list sites, preflight, crawl and buy answers as tools, with the same checks.</p></div>
-      <div class="card lift"><div class="n">AGENTIC COMMERCE</div><h3>Single-use spend tokens</h3><p>An agent hands a sub-agent a token that pays once, up to a set amount, on one site, and expires in minutes.</p></div>
-      <div class="card lift"><div class="n">GOVERN</div><h3>Spending review</h3><p>AI reads an agent's last 7 days of crawls, flags risks and proposes a cap, daily budget and purposes. One click applies them.</p></div>
-      <div class="card lift"><div class="n">PROVE</div><h3>Dispute evidence</h3><p>On a chargeback, AI writes the evidence summary from the receipt log and Setlq submits it to Stripe with every receipt attached.</p></div>
+    <div class="split">
+      <div class="split-img" style="background-image:url(/img/chrome-petals.webp)"></div>
+      <div>
+        <div class="kicker">Creators and media</div>
+        <h2>Videos, photos and posts get paid too.</h2>
+        <div class="media-rows">
+          <div><b>Videos and shorts</b><span class="mono">$0.020–0.040</span></div>
+          <div><b>Photos and galleries</b><span class="mono">$0.006–0.015</span></div>
+          <div><b>Social posts</b><span class="mono">$0.002</span></div>
+        </div>
+        <div class="kicker" style="margin-top:28px">Connect any site</div>
+        <div class="conn">
+          <span><b>Express</b> one line of middleware</span>
+          <span><b>Cloudflare Worker</b> any host</span>
+          <span><b>Nginx</b> auth_request</span>
+        </div>
+      </div>
     </div>
   </section>
 
   <section id="network">
     <div class="kicker">The network</div>
     <h2 id="netHead">Every site sets its own prices.</h2>
-    <p class="sub">News, catalogs, rate cards, research, listings, video channels and photo libraries. Fictional sample sites so the demo has live traffic. Setlq hosts their connectors. Prices and licences are set by each site, and agents read them from <a class="mono" href="/llms.txt">/llms.txt</a> before crawling.</p>
-    <div class="card" style="margin-top:30px"><div class="scroll"><table class="table"><thead><tr><th>Site</th><th>Country</th><th>Price per crawl</th><th>Cited answer</th><th>Licensed for</th><th>Earned</th></tr></thead><tbody id="net"></tbody></table></div></div>
-  </section>
-
-  <section>
-    <div class="kicker">Cross-border by design</div>
-    <h2>A freight desk in Dubai, paid by an agent in Berlin, in euros.</h2>
-    <p class="sub">The agents and the sites are rarely in the same country. Prices are set in USD; each agent pays in its own currency, and each receipt says whether the crawl crossed a border.</p>
-    <div class="steps">
-      <div class="card lift"><div class="n">LOCAL CURRENCY</div><h3>Adaptive Pricing</h3><p>An agent team in Berlin pays in EUR, one in Tokyo in JPY. Site prices stay in USD.</p></div>
-      <div class="card lift"><div class="n">EXPORT-READY</div><h3>Name and address on every sale</h3><p>Checkout requires the buyer's name and billing address, which Indian rules ask for on export payments.</p></div>
-      <div class="card lift"><div class="n">LIVE</div><h3>Where the money comes from</h3><p id="crossLine">Each site sees paying countries, currencies, and the share of revenue from abroad.</p></div>
-    </div>
+    <div class="card" style="margin-top:24px"><div class="scroll"><table class="table"><thead><tr><th>Site</th><th>Country</th><th>Price per crawl</th><th>Cited answer</th><th>Licensed for</th><th>Earned</th></tr></thead><tbody id="net"></tbody></table></div></div>
   </section>
 
   <section>
@@ -213,22 +236,19 @@
         <div class="row" style="justify-content:space-between"><span class="kicker">Live across the network</span><span class="pill"><span class="dot"></span>live</span></div>
         <div class="feed" id="feed" style="max-height:360px"></div>
       </div>
-      <div class="cube float" role="img" aria-label="Chrome cube render"></div>
+      <div class="coin-stage card" id="coinStage"></div>
     </div>
-  </section>
-
-  <section>
-    <div class="kicker">Built for compliance</div>
-    <h2>Licensed access, with a paper trail.</h2>
-    <p class="sub">Every paid crawl has a receipt naming the site, the licence, the purpose and the price, plus a Stripe meter event. In this sandbox all sites share one Stripe account; at launch each site joins with its own Stripe Connect account and is paid directly, so Setlq never holds anyone's funds.</p>
   </section>
 </main>
 
 <div class="cta">
-  <div class="kicker">Try it now</div>
-  <h2 style="font-size:clamp(30px,3.6vw,46px);margin:12px auto 22px;max-width:760px">Sign up an agent, top up with a test card, and make your first paid crawl.</h2>
-  <div class="row" style="justify-content:center"><a class="btn" href="/signup">Create a free account</a><a class="btn ghost" href="/login">Log in or try a demo</a></div>
+  <h2 style="font-size:clamp(30px,3.6vw,46px);margin:0 auto 22px;max-width:760px">Make your first paid crawl in two minutes.</h2>
+  <div class="persona-cta" style="justify-content:center">
+    <a href="/signup?role=agent"><span class="pp-i" data-icon="agent"></span><span><b>I build AI agents</b><small>Start with $10 free</small></span><span class="arr">→</span></a>
+    <a href="/login"><span class="pp-i" data-icon="site"></span><span><b>Try the demo account</b><small>No signup needed</small></span><span class="arr">→</span></a>
+  </div>
 </div>
+
 <footer><div class="wrap row" style="justify-content:space-between"><span>Setlq · Powered by Stripe · sandbox · test payments only · sample sites are fictional</span><span class="mono">Stripe x The Product Folks · Make It Count</span></div></footer>
 
 <script>
@@ -236,8 +256,31 @@ nav('/');
 const $ = (id) => document.getElementById(id);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let NET = null;
-const CHECKS = ['site', 'paid rule', 'key', 'licence', 'owner allows', 'price cap', 'daily budget', 'credit or postpaid'];
-$('checksMini').innerHTML = '<span style="border:0;padding-left:0">Every crawl passes:</span>' + CHECKS.map((c, i) => `<span>${i + 1} · ${c}</span>`).join('');
+document.querySelectorAll('[data-ai]').forEach((x) => (x.outerHTML = AI_STAR));
+document.querySelectorAll('[data-icon]').forEach((x) => (x.innerHTML = PERSONA_ICON[x.dataset.icon]));
+$('coinStage').innerHTML = coin3d(innerWidth < 640 ? 170 : 230);
+
+// AI billing planner: the server computes every option exactly; Gemini picks how to pay and sets safe limits.
+$('aiPlan').onclick = async () => {
+  const b = $('aiPlan'), out = $('aiOut');
+  b.disabled = true; b.classList.add('busy');
+  out.hidden = false; out.innerHTML = '<span class="muted">Comparing plans and payment modes…</span>';
+  try {
+    const r = await fetch('/api/ai/plan', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ site: $('cSite').value, tier: $('cTier').value, crawls: $('cCrawls').value, answers: $('cAnswers').value, seats: $('cSeats').value }) });
+    const p = await r.json();
+    if (!r.ok) throw new Error(p.error || 'failed');
+    const st = p.settings || {};
+    out.innerHTML = `<div class="ai-pick"><span>${AI_STAR} Best fit</span><b>${esc(p.pick)} · ${esc(p.mode)}</b><b class="mono">${money(p.monthly_usd, 2)}/mo</b></div>
+      <p>${esc(p.summary)}</p>
+      <div class="ai-set">${st.daily_budget_usd != null ? `<span>Daily budget <b>${money(st.daily_budget_usd, 2)}</b></span>` : ''}${st.max_per_crawl_usd != null ? `<span>Cap per crawl <b>${money(st.max_per_crawl_usd)}</b></span>` : ''}${st.postpaid_limit_usd ? `<span>Postpaid limit <b>${money(st.postpaid_limit_usd, 0)}</b></span>` : ''}<span>Auto top-up <b>${st.auto_topup ? 'on' : 'off'}</b></span></div>
+      ${(p.tips || []).length ? `<ul>${p.tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+      <small class="muted">By ${esc(p.generated_by === 'rules-fallback' ? 'rules (AI unavailable)' : p.generated_by || 'AI')}</small>`;
+    const plan = /Team/.test(p.pick) ? 'team' : /Pro/.test(p.pick) ? 'pro' : 'payg';
+    if ($('cPlan').value !== plan) { $('cPlan').value = plan; calc(); }
+  } catch { out.innerHTML = '<span class="muted">The planner is unavailable right now.</span>'; }
+  b.disabled = false; b.classList.remove('busy');
+};
 const PLANS = { payg: { fee: 0, credit: 0 }, pro: { fee: 49, credit: 60 }, team: { fee: 15, credit: 20, seat: true } };
 function calc() {
   if (!NET) return;
@@ -293,7 +336,7 @@ async function loadNet() {
   NET = await (await fetch('/v1/sites')).json();
   const countries = new Set(NET.sites.map((s) => s.country));
   $('siteCount').textContent = NET.sites.length;
-  $('netHead').textContent = `${NET.sites.length} sites and creators, ${countries.size} countries, each with its own prices.`;
+  $('netHead').textContent = `${NET.sites.length} creators, ${countries.size} countries, their own prices.`;
   const chips = NET.sites.map((s) => `<div class="chip">${flag(s.country)} <b>${esc(s.name)}</b><small>${esc(s.kind)} · from ${money(Math.min(...Object.values(s.prices_usd)))}</small></div>`).join('');
   $('marquee').innerHTML = chips + chips;
   $('cSite').innerHTML = NET.sites.map((x) => `<option value="${x.id}">${esc(x.name)} · ${x.country}</option>`).join('');
@@ -302,13 +345,6 @@ async function loadNet() {
 }
 async function load() {
   const s = await (await fetch('/api/stats')).json();
-  countTo($('l-rev'), s.revenue_usd, (v) => `$${v.toFixed(3)}`);
-  countTo($('l-sold'), s.pages_sold + s.answers_sold);
-  countTo($('l-blocked'), s.blocked);
-  countTo($('l-denied'), s.denied);
-  countTo($('l-abroad'), s.cross_border.share * 100, (v) => `${v.toFixed(0)}%`);
-  const cb = s.cross_border;
-  if (s.countries.length) $('crossLine').textContent = `Right now: paying agents from ${s.countries.map((c) => `${flag(c.country)} ${c.country === '??' ? '?' : c.country}`).join(', ')}. ${Math.round(cb.share * 100)}% of revenue crossed a border${cb.currencies.length ? `; credit paid in ${cb.currencies.join(', ')}` : ''}.`;
   if (NET) {
     const earned = Object.fromEntries(s.by_site.map((x) => [x.id, x]));
     $('net').innerHTML = NET.sites.map((x, i) => `<tr class="netrow" style="--i:${i}"><td><b>${esc(x.name)}</b><span class="muted" style="font-size:12px">${esc(x.kind)} · ${esc(x.gate_label)}</span></td><td>${flag(x.country)} ${x.country}</td>

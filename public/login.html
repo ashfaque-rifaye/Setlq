@@ -13,23 +13,31 @@
 <body>
 <header id="nav"></header>
 <main class="auth">
-  <section class="auth-art" aria-label="Setlq">
+  <section class="auth-art auth-visual" aria-label="Setlq">
+    <video class="auth-video" autoplay muted loop playsinline aria-hidden="true"><source src="/video/ora-loop.webm" type="video/webm"><source src="/video/ora-loop.mp4" type="video/mp4"></video>
+    <img class="float-r r1" src="/img/edge-chip.webp" alt="" aria-hidden="true">
+    <img class="float-r r2" src="/img/chrome-cube.webp" alt="" aria-hidden="true">
+    <div class="auth-coin" id="coin"></div>
     <div class="in">
-      <h2><span class="sheen">Welcome back.</span></h2>
-      <p>Log in to see what AI agents paid your site today, or to top up your agent and keep it reading.</p>
-      <ul><li>Site owners: connector, paid paths, prices, live 402s</li><li>Agents: credit, spending rules, auto top-up, receipts</li><li>Payments by Stripe, test mode</li></ul>
+      <h2><span class="sheen" id="artHead">Welcome back.</span></h2>
+      <p id="artLine"></p>
+      <div class="persona-feats" id="artFeats"></div>
     </div>
   </section>
   <section class="auth-form">
     <form id="form" novalidate>
       <div class="kicker">Log in</div>
       <h1>Log in to Setlq</h1>
+      <div class="persona-pick" role="radiogroup" aria-label="I am">
+        <label class="pp"><input type="radio" name="persona" value="agent" checked><span class="pp-i" data-icon="agent"></span><span><b>AI Builder</b><small>I build AI agents</small></span></label>
+        <label class="pp"><input type="radio" name="persona" value="site"><span class="pp-i" data-icon="site"></span><span><b>Creator</b><small>I own content</small></span></label>
+      </div>
       <div class="err" id="err" hidden role="alert"></div>
       <div><label for="email">Work email</label><input id="email" type="email" autocomplete="email" required placeholder="you@company.com"></div>
       <div><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required minlength="8" placeholder="At least 8 characters"></div>
       <button class="btn" id="go" type="submit">Log in</button>
       <div class="or">or try it first</div>
-      <div class="two-col"><button class="btn ghost" type="button" data-demo="site">Demo site owner</button><button class="btn ghost" type="button" data-demo="agent">Demo agent</button></div>
+      <button class="btn ghost demo-btn" type="button" id="demo">Use the demo account <small id="demoWho">as an AI Builder</small></button>
       <p class="muted" style="margin:0;font-size:14px">New to Setlq? <a href="/signup">Create an account</a></p>
     </form>
   </section>
@@ -54,13 +62,32 @@ $('form').onsubmit = async (e) => {
   if (!r.ok) return fail(r.body.error || 'Could not log in.');
   location.href = safeNext(next, r.body.next);
 };
-document.querySelectorAll('[data-demo]').forEach((b) => b.onclick = async () => {
+
+// The visual panel and the persona choice: AI Builders run agents that pay to crawl; Creators own the content.
+const ART = {
+  agent: { line: 'Your agents crawl paid pages, videos and photos, inside spending rules you set. Billed through Stripe.', feats: ['$10 free crawl credit', 'Prepaid or postpaid', AI_STAR + ' Cited answers', 'Receipts for every crawl'] },
+  site: { line: 'AI bots pay before they read. You pick the paid pages and set every price. Paid out through Stripe Connect.', feats: ['HTTP 402 for unpaid bots', 'Your prices, your licence', AI_STAR + ' AI setup from your terms', 'Live revenue'] },
+};
+document.getElementById('coin').innerHTML = coin3d(innerWidth < 640 ? 150 : 210);
+document.querySelectorAll('[data-icon]').forEach((x) => (x.innerHTML = PERSONA_ICON[x.dataset.icon]));
+const persona = () => document.querySelector('input[name=persona]:checked')?.value || 'agent';
+function paintPersona() {
+  const p = persona(), a = ART[p];
+  document.getElementById('artLine').textContent = a.line;
+  document.getElementById('artFeats').innerHTML = a.feats.map((f) => `<span>${f}</span>`).join('');
+  const who = document.getElementById('demoWho');
+  if (who) who.textContent = `as ${p === 'agent' ? 'an AI Builder' : 'a Creator'}`;
+}
+document.querySelectorAll('input[name=persona]').forEach((x) => x.addEventListener('change', paintPersona));
+paintPersona();
+document.getElementById('demo').onclick = async (e) => {
+  const b = e.currentTarget;
   b.disabled = true;
-  const r = await post('/api/auth/demo', { role: b.dataset.demo });
+  const r = await post('/api/auth/demo', { role: persona() });
   b.disabled = false;
   if (!r.ok) return fail(r.body.error || 'Demo is not available.');
   location.href = r.body.next;
-});
+};
 </script>
 </body>
 </html>

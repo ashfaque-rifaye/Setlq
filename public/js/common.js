@@ -6,6 +6,25 @@ const MARK = '<span class="mark" aria-hidden="true"><svg width="30" height="30" 
 const SUN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
 const MOON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
 
+// The two kinds of people on Setlq. AI Builders run agents that pay to crawl; Creators own the content.
+const PERSONAS = {
+  agent: { name: 'AI Builder', plural: 'AI Builders', line: 'I build AI agents', sub: 'Get a key and $10 of free crawl credit' },
+  site: { name: 'Creator', plural: 'Creators', line: 'I own content', sub: 'Charge the AI bots that crawl my site' },
+};
+const PERSONA_ICON = {
+  agent: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01M9.5 17h5M2 13v2M22 13v2"/><circle cx="12" cy="3.5" r="1"/></svg>',
+  site: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m10 12 4 2.5-4 2.5z"/></svg>',
+};
+// The four-point star marks every feature where AI does the work.
+const AI_STAR = '<svg class="ai-star" viewBox="0 0 24 24" aria-label="AI" role="img"><path d="M12 1.5c.6 5.6 4.9 9.9 10.5 10.5-5.6.6-9.9 4.9-10.5 10.5C11.4 16.9 7.1 12.6 1.5 12 7.1 11.4 11.4 7.1 12 1.5Z"/></svg>';
+// A 3D Setlq coin: the mark stacked in depth, spinning. Pure CSS, no libraries.
+function coin3d(size = 220) {
+  const d = MARK.match(/ d="([^"]+)"/)[1];
+  const grad = MARK.match(/<linearGradient[\s\S]*?<\/linearGradient>/)[0].replace('setlq-chrome', 'setlq-coin-chrome');
+  const layers = Array.from({ length: 14 }, (_, i) => `<svg viewBox="-10 -10 120 120" style="--z:${i - 6.5}"><defs>${i === 13 ? grad : ''}</defs><path d="${d}"/></svg>`).join('');
+  return `<div class="coin3d" style="--s:${size}px" aria-hidden="true"><div class="coin3d-spin">${layers}</div><div class="coin3d-shadow"></div></div>`;
+}
+
 // Loading screen: the coin's six bands slide in, the name and a progress line follow, then the page shows.
 // The full version plays on the first page of a visit; later pages show it only if they load slowly.
 (function splash() {
@@ -48,12 +67,12 @@ function nav(current) {
   el.className = 'nav';
   const draw = (s) => {
     const u = s?.user;
-    const app = !u ? '' : u.role === 'agent' ? link('/agent', 'Agent console') : link('/sites', 'Site console');
+    const app = !u ? '' : u.role === 'agent' ? link('/agent', 'Builder console') : link('/sites', 'Creator console');
     const right = !u
       ? `${link('/login', 'Log in')}<a class="btn small" href="/signup">Sign up</a>`
       : `<span class="muted" style="font-size:13px">${esc(u.company || u.name)}</span><button class="btn ghost small" id="logoutBtn" type="button">Log out</button>`;
     el.innerHTML = `<div class="wrap"><a class="logo" href="/">${MARK}Setlq</a>
-    <nav class="links" aria-label="Main">${link('/', 'Overview')}${link('/#calc', 'Pricing')}${link('/#network', 'Network')}${app}${right}</nav>
+    <nav class="links" aria-label="Main">${link('/', 'Overview')}${app}${right}</nav>
     <button class="theme-btn" id="themeBtn" type="button"><span data-t="dark">${SUN}</span><span data-t="light">${MOON}</span></button>
     <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Menu" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>`;
     const btn = document.getElementById('themeBtn');

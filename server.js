@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { get, all, run, now, moveCredits, syncDb } from './src/db.js';
 import { TIERS } from './src/content.js';
 import { MOCK_SITES, MOCK_PAGES, mockPageByUrl, defaultRules, matchRule, PURPOSES, GATES, CONNECTORS } from './src/sites.js';
-import { packagePage, tierPage, retrieve, answer, aiState, reviewSpend, draftSiteSetup } from './src/ai.js';
+import { packagePage, tierPage, retrieve, answer, aiState, reviewSpend, draftSiteSetup, planBudget } from './src/ai.js';
 import * as billing from './src/billing.js';
 import * as auth from './src/auth.js';
 
@@ -837,6 +837,23 @@ app.get('/api/trace', async (req, res) => {
     res.json(data);
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
+
+// AI budget planner for the overview calculator. Costs are computed here; the model recommends how to pay.
+app.post('/api/ai/plan', wrap(async (req) => {
+  const b = req.body || {};
+  const site = siteById(String(b.site || '')) || siteById(DEMO_SITE);
+  const tier = TIERS[b.tier] ? b.tier : 'live';
+  const clamp = (v, max) => Math.max(0, Math.min(max, Math.round(Number(v) || 0)));
+  const crawls = clamp(b.crawls, 1000000), answers = clamp(b.answers, 100000), seats = Math.max(2, clamp(b.seats, 50) || 2);
+  const price = priceOf(site, tier) / 1000, answerPrice = site.answer_mills / 1000;
+  const usage = (crawls * price + answers * answerPrice) * 30;
+  const options = [
+    { label: 'Pay as you go', monthly: Math.max(0, usage - 10) },
+    { label: 'Pro', monthly: 49 + Math.max(0, usage - 60) },
+    { label: `Team (${seats} seats)`, monthly: 15 * seats + Math.max(0, usage - 20 * seats) },
+  ].map((o) => ({ ...o, monthly: +o.monthly.toFixed(2) }));
+  return planBudget({ site: site.name, tier: TIERS[tier].name, price, answerPrice, crawls, answers, seats, usage, events: (crawls + answers) * 30, options });
+}));
 
 app.get('/api/stats', (req, res) => {
   const u = auth.userFrom(req);
