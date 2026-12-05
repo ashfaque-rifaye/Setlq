@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set up · Setlq</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+<link rel="stylesheet" href="/css/app.css">
+<script src="/js/common.js"></script>
+<style>
+  .head { padding: 40px 0 22px; }
+  .head h1 { font-size: clamp(34px, 4vw, 52px); line-height: 1.04; margin-top: 10px; }
+  .layout { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; margin-top: 22px; }
+  .main { flex: 999 1 560px; min-width: 0; display: grid; gap: 18px; }
+  .side { flex: 1 1 320px; min-width: 0; display: grid; gap: 18px; }
+  .packs3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .step h2 { font-size: 26px; }
+  .step p { margin: 0; }
+  .step > * { animation: rise .5s cubic-bezier(.2,.8,.2,1) both; }
+  .step > *:nth-child(2) { animation-delay: 60ms; } .step > *:nth-child(3) { animation-delay: 120ms; } .step > *:nth-child(n+4) { animation-delay: 180ms; }
+  .sites { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  .sites .pick b { font-size: 16px; letter-spacing: -.01em; }
+  .term.small { min-height: 120px; }
+</style>
+</head>
+<body>
+<header id="nav"></header>
+<main class="wrap">
+  <div class="head">
+    <div class="kicker" id="kick">Set up</div>
+    <h1 id="title"></h1>
+  </div>
+  <ol class="steps-bar" id="bar"></ol>
+  <div class="layout">
+    <div class="main"><div class="card grid step" id="step"></div></div>
+    <div class="side">
+      <div class="card grid"><span class="kicker">Your setup</span><div class="grid" style="gap:8px" id="status"></div></div>
+      <div class="card grid"><span class="kicker">Need a hand?</span><p class="muted" style="margin:0;font-size:14px">Every payment here is in Stripe test mode. Use the card 4242 4242 4242 4242 with any future date and any CVC.</p><button class="btn ghost small" id="skip" type="button" style="justify-self:start">Skip setup for now</button></div>
+    </div>
+  </div>
+</main>
+<footer><div class="wrap row" style="justify-content:space-between"><span>Setlq · Powered by Stripe · sandbox · test payments only</span><a href="/">Overview</a></div></footer>
+<script>
+nav('/onboarding');
+const $ = (id) => document.getElementById(id);
+const post = async (url, body, method = 'POST', headers = {}) => {
+  const r = await fetch(url, { method, headers: { 'content-type': 'application/json', 'x-setlq-console': '1', ...headers }, body: body ? JSON.stringify(body) : undefined });
+  return { status: r.status, ok: r.ok, body: await r.json().catch(() => ({})), headers: r.headers };
+};
+let S = null, step = 1, siteKey = null;
+const STEPS = {
+  agent: ['Account created', 'Copy your API key', 'Add credit', 'Auto top-up', 'Spending rules', 'First paid crawl'],
+  site: ['Account created', 'Your site', 'Connect it', 'Paid paths and prices', 'Go live'],
+};
+const posKey = () => `setlq-onb-${S.user.id}`;
+const go = (n) => { step = n; localStorage.setItem(posKey(), String(n)); draw(); };
+async function finish() {
+  const r = await post('/api/auth/onboarded');
+  location.href = r.body.next || '/';
+}
+$('skip').onclick = finish;
+
+function bar() {
+  $('bar').innerHTML = STEPS[S.user.role].map((s, i) => `<li class="${i < step ? 'done' : i === step ? 'cur' : ''}"><span class="n">${i < step ? '✓' : i + 1}</span>${s}</li>`).join('');
+}
+function status(rows) {
+  $('status').innerHTML = rows.map(([label, note, st]) => `<div class="status ${st}"><i></i><span>${label}</span><em>${esc(note)}</em></div>`).join('');
+}
+const checksHtml = (checks) => (checks || []).map((c) => `<span class="d">  ${c.ok ? '✓' : '✕'} ${esc(c.step)}: ${esc(c.detail)}</span>`).join('\n');
+
+// ---------- agent journey ----------
+function agentStep() {
+  const a = S.agent, el = $('step');
+  const newKey = sessionStorage.getItem('setlq-new-key');
+  status([
+    ['Account and Stripe customer', a.stripe_customer, 'done'],
+    ['API key saved', step > 1 ? 'done' : 'now', step > 1 ? 'done' : 'wait'],
+    ['Credit pack paid', a.balance_mills > 0 ? `$${a.balance_usd.toFixed(3)}` : step === 2 ? 'waiting' : 'next', a.balance_mills > 0 ? 'done' : step === 2 ? 'wait' : ''],
+    ['Auto top-up below $1', a.auto_topup ? `$${a.auto_topup}` : 'optional', a.auto_topup ? 'done' : step === 3 ? 'wait' : ''],
+    ['Spending rules', `${money(a.mandate.max_per_crawl_usd)} cap · ${money(a.mandate.daily_budget_usd, 2)}/day`, step > 4 ? 'done' : step === 4 ? 'wait' : ''],
+    ['First paid crawl', step > 5 ? 'done' : 'next', step > 5 ? 'done' : step === 5 ? 'wait' : ''],
+  ]);
+  if (step === 1) {
+    el.innerHTML = `<div class="kicker">Step 2 · Your API key</div><h2>Copy your API key</h2>
+      <p class="muted">Your agent sends it as <span class="mono">Authorization: Bearer &lt;key&gt;</span> to Setlq, or as <span class="mono">Setlq-Key</span> to any site with a Setlq connector. It is shown once; you can make a new one any time.</p>
+      <div class="keybox"><span style="flex:1" id="k">${esc(newKey || a.key_hint)}</span><button class="btn ghost small" id="copy" type="button">${newKey ? 'Copy' : 'Make a new key'}</button></div>
+      <div class="row"><button class="btn" id="next" type="button">I've saved it</button></div>`;
+    $('copy').onclick = async () => {
+      if (!sessionStorage.getItem('setlq-new-key')) {
+        const r = await post('/api/agent/key');
+        sessionStorage.setItem('setlq-new-key', r.body.api_key);
+        return draw();
+      }
+      navigator.clipboard.writeText(sessionStorage.getItem('setlq-new-key')); toast('Key copied');
+    };
+    $('next').onclick = () => { sessionStorage.removeItem('setlq-new-key'); go(2); };
+  } else if (step === 2) {
+    el.innerHTML = `<div class="kicker">Step 3 · Add credit</div><h2>${a.welcome_usd ? `You have ${money(a.welcome_usd, 2)} of free credit` : "Buy a credit pack"}</h2>
+      <p class="muted">${a.welcome_usd ? "Your welcome credit is a Stripe promotional credit grant, ready to use now. When it runs low, buy a pack: " : ""}Pay once by card in Stripe Checkout, in your own currency. Each crawl is then drawn from your credit at the site's price, so a $0.004 page never needs its own card charge.</p>
+      ${a.balance_mills > 0 ? `<div class="status done"><i></i><span>Credit balance</span><em>$${a.balance_usd.toFixed(3)}</em></div>` : ''}
+      <div class="packs3">${[[5, '~1,000 crawls'], [10, '~2,000 crawls'], [25, '~5,000 crawls']].map(([p, n]) => `<button type="button" class="pick${p === 10 ? ' on' : ''}" data-pack="${p}"><b>$${p}</b><small>${(p * 1000).toLocaleString()} mills</small><small>${n}</small></button>`).join('')}</div>
+      <div class="row"><button class="btn" id="pay" type="button">Continue to Stripe Checkout</button>${a.balance_mills > 0 ? '<button class="btn ghost" id="next" type="button">Use my free credit for now</button>' : ''}<span class="muted" style="font-size:13px">Test card 4242 4242 4242 4242</span></div>`;
+    let pack = 10;
+    el.querySelectorAll('[data-pack]').forEach((b) => b.onclick = () => { pack = Number(b.dataset.pack); el.querySelectorAll('[data-pack]').forEach((x) => x.classList.toggle('on', x === b)); });
+    $('pay').onclick = async () => {
+      $('pay').disabled = true; $('pay').textContent = 'Opening Checkout…';
+      const r = await post('/api/checkout', { pack, return: '/onboarding' });
+      if (r.body.url) location.href = r.body.url; else { $('pay').disabled = false; $('pay').textContent = 'Continue to Stripe Checkout'; toast(r.body.error || 'Checkout failed'); }
+    };
+    if ($('next')) $('next').onclick = () => go(3);
+  } else if (step === 3) {
+    el.innerHTML = `<div class="kicker">Step 4 · Auto top-up</div><h2>Never stall on a 402</h2>
+      <p class="muted">Agents run unattended. When credit drops below $1, Setlq charges the card you used at Checkout and adds a new Stripe credit grant.</p>
+      <div class="status ${a.card ? 'done' : ''}"><i></i><span>${a.card ? `${a.card.brand.toUpperCase()} •••• ${a.card.last4}${a.card.country ? ` · issued in ${a.card.country}` : ''}` : 'No saved card yet'}</span><em>${a.country ? `billing ${flag(a.country)} ${a.country}` : ''}</em></div>
+      <div><label for="auto">When credit drops below $1, add</label><select id="auto" ${a.card ? '' : 'disabled'}><option value="0">Nothing: pause and return 402</option><option value="5">$5 of credit</option><option value="10">$10 of credit</option><option value="25">$25 of credit</option></select></div>
+      <div class="row"><button class="btn" id="next" type="button">Continue</button></div>`;
+    $('auto').value = String(a.auto_topup || 0);
+    $('auto').onchange = async () => { const r = await post('/api/autotopup', { pack: Number($('auto').value) }); if (!r.ok) toast(r.body.error); else { S.agent = r.body.agent; toast(Number($('auto').value) ? 'Auto top-up on.' : 'Auto top-up off.'); agentStep(); } };
+    $('next').onclick = () => go(4);
+  } else if (step === 4) {
+    const m = a.mandate;
+    el.innerHTML = `<div class="kicker">Step 5 · Spending rules</div><h2>Decide what your agent may pay for</h2>
+      <p class="muted">Every crawl is checked against these rules before any money moves. Anything outside them gets HTTP 403 and costs nothing.</p>
+      <div class="two-col"><div><label for="cap">Max per crawl (USD)</label><input id="cap" type="number" step="0.001" min="0.001" max="1" value="${m.max_per_crawl_usd.toFixed(3)}"></div>
+      <div><label for="day">Daily budget (USD)</label><input id="day" type="number" step="0.5" min="0.01" max="500" value="${m.daily_budget_usd.toFixed(2)}"></div></div>
+      <div><label>Allowed purposes</label><div class="row" style="gap:16px">${[['search', 'Search and retrieval'], ['answer', 'Cited answers'], ['training', 'Model training']].map(([p, l]) => `<label class="row" style="margin:0;gap:6px;color:var(--text);font-size:14px"><input type="checkbox" value="${p}" style="width:auto;min-height:0"${m.purposes.includes(p) ? ' checked' : ''}>${l}</label>`).join('')}</div></div>
+      <div class="row"><button class="btn" id="save" type="button">Save and continue</button></div>`;
+    $('save').onclick = async () => {
+      const purposes = [...el.querySelectorAll('input[type=checkbox]:checked')].map((i) => i.value);
+      const r = await post('/api/agent/mandate', { max_per_crawl_usd: Number($('cap').value), daily_budget_usd: Number($('day').value), purposes }, 'PUT');
+      if (!r.ok) return toast(r.body.error);
+      S.agent = r.body.agent; go(5);
+    };
+  } else {
+    const url = 'https://harbourline.example/rates/jebel-ali-chennai-40ft';
+    el.innerHTML = `<div class="kicker">Step 6 · First paid crawl</div><h2>Crawl a paid page</h2>
+      <p class="muted">This calls the real API with your account: Harbourline Freight (UAE) sells its weekly rate card to agents at $0.020 per crawl. You'll see every check, then the receipt.</p>
+      <div class="term" id="out" style="min-height:180px"><span class="d">GET /v1/crawl?url=${esc(url)}</span></div>
+      <div class="row"><button class="btn" id="try" type="button">Make a paid crawl</button><button class="btn ghost" id="done" type="button">Open agent console</button></div>`;
+    $('try').onclick = async () => {
+      $('try').disabled = true;
+      const r = await post(`/v1/crawl?url=${encodeURIComponent(url)}`, null, 'GET', { 'setlq-purpose': 'search' });
+      $('try').disabled = false;
+      const out = $('out');
+      if (r.status === 200) {
+        const rc = r.body.receipt;
+        out.innerHTML = `${checksHtml(r.body.checks)}\n<span class="b">HTTP 200</span> · Setlq-Charged: ${esc(r.headers.get('setlq-charged'))}\n<span class="d">receipt ${esc(rc.id)} · ${esc(rc.site.name)} ${flag(rc.site.country)} · ${esc(rc.tier)}${rc.cross_border ? ' · cross-border' : ''}</span>\n${esc(r.body.page?.summary || '')}\n\n<span class="d">balance left $${rc.balance_usd.toFixed(3)} · Stripe meter event ${esc(rc.stripe.meter_event)}</span>`;
+        step = 6; agentStep(); bar();
+      } else {
+        out.innerHTML = `${checksHtml(r.body.checks)}\n<span class="x">HTTP ${r.status}</span> ${esc(r.body.message || r.body.error || '')}\n<span class="d">${r.status === 402 ? 'Add credit first (step 3).' : 'Change your spending rules (step 5).'}</span>`;
+      }
+    };
+    $('done').onclick = finish;
+  }
+}
+
+// ---------- site owner journey ----------
+async function siteStep() {
+  const u = S.user, site = S.site, el = $('step');
+  status([
+    ['Account created', u.email, 'done'],
+    ['Site on Setlq', site ? site.domain : 'next', site ? 'done' : 'wait'],
+    ['Connector', site?.connected ? site.connector_label : site ? 'install next' : 'next', site?.connected ? 'done' : step === 2 ? 'wait' : ''],
+    ['Paid paths', site ? `${site.rules.filter((r) => r.enabled).length} rules` : 'next', step > 3 ? 'done' : step === 3 ? 'wait' : ''],
+    ['First 402 served', step > 4 ? 'done' : 'next', step === 4 ? 'wait' : ''],
+  ]);
+  if (step === 1) {
+    const net = await (await fetch('/v1/sites')).json();
+    const hosted = net.sites.filter((s) => s.hosted);
+    el.innerHTML = `<div class="kicker">Step 2 · Your site</div><h2>Which site should charge AI agents?</h2>
+      <p class="muted">Any site works: a news site, a product catalog, a rate card, listings, docs, a members-only area. People keep browsing as usual; only AI agents pay.</p>
+      <div class="two-col"><div><label for="sn">Site name</label><input id="sn" value="${esc(u.company || '')}" placeholder="Acme Supplies"></div><div><label for="sd">Domain</label><input id="sd" placeholder="acme.com"></div>
+      <div><label for="sk">What it is</label><input id="sk" placeholder="B2B product catalog"></div>
+      <div><label for="sc">Your country</label><select id="sc">${[['IN', 'India'], ['US', 'United States'], ['GB', 'United Kingdom'], ['AE', 'UAE'], ['SG', 'Singapore'], ['DE', 'Germany'], ['ES', 'Spain'], ['JP', 'Japan'], ['BR', 'Brazil']].map(([c, n]) => `<option value="${c}">${n}</option>`).join('')}</select></div>
+      <div><label for="sg">For people, today this site is</label><select id="sg"><option value="open">Free to read</option><option value="paywall">Behind a paywall</option><option value="login">Behind a customer login</option></select></div></div>
+      <div class="row"><button class="btn" id="add" type="button">Add my site</button></div>
+      <div class="or">or, for this demo, manage a hosted sample site</div>
+      <div class="sites">${hosted.map((s) => `<button type="button" class="pick" data-site="${s.id}"><b>${esc(s.name)}</b><small>${esc(s.kind)} · ${flag(s.country)} ${s.country}</small></button>`).join('')}</div>`;
+    $('add').onclick = async () => {
+      const r = await post('/api/site', { name: $('sn').value, domain: $('sd').value, kind: $('sk').value, country: $('sc').value, gate: $('sg').value });
+      if (!r.ok) return toast(r.body.error);
+      siteKey = r.body.site_key; S.site = r.body.site; go(2);
+    };
+    el.querySelectorAll('[data-site]').forEach((b) => b.onclick = async () => {
+      const r = await post('/api/site', { site_id: b.dataset.site });
+      if (!r.ok) return toast(r.body.error);
+      S.site = r.body.site; go(2);
+    });
+  } else if (step === 2) {
+    if (!site) return go(1);
+    el.innerHTML = `<div class="kicker">Step 3 · Connect it</div><h2>${site.hosted ? 'Setlq hosts this connector' : `Install the connector on ${esc(site.domain)}`}</h2>
+      <p class="muted">The connector sits in front of your pages. People pass straight through. AI agents are checked and charged by Setlq before your server answers, and get a 402 or 403 if not.</p>
+      ${siteKey ? `<div><label>Your site key (shown once, keep it on your server)</label><div class="keybox"><span style="flex:1">${esc(siteKey)}</span><button class="btn ghost small" id="cp" type="button">Copy</button></div></div>` : ''}
+      <div class="term small"><span class="d"># Node / Express</span>
+import { setlq } from './setlq-express.js';
+app.use(setlq({ siteId: '${esc(site.id)}', siteKey: process.env.SETLQ_SITE_KEY, gate: '${location.origin}/v1/gate' }));
+
+<span class="d"># also available: Cloudflare Worker (any host), Nginx auth_request</span></div>
+      <div class="row" style="font-size:14px"><a class="mono" href="/connectors/setlq-express.js" download>setlq-express.js</a><a class="mono" href="/connectors/setlq-worker.js" download>setlq-worker.js</a><a class="mono" href="/connectors/setlq-nginx.conf" download>setlq-nginx.conf</a></div>
+      <div class="row"><button class="btn" id="next" type="button">${site.hosted ? 'Continue' : "I've installed it"}</button>${site.hosted ? '' : '<button class="btn ghost" id="later" type="button">Do this later</button>'}</div>`;
+    if ($('cp')) $('cp').onclick = () => { navigator.clipboard.writeText(siteKey); toast('Site key copied'); };
+    $('next').onclick = async () => {
+      if (!site.hosted) { const r = await post('/api/site/verify'); toast(r.body.message, 6000); if (r.body.site) S.site = r.body.site; }
+      siteKey = null; go(3);
+    };
+    if ($('later')) $('later').onclick = () => { siteKey = null; go(3); };
+  } else if (step === 3) {
+    if (!site) return go(1);
+    const stats = await (await fetch('/api/stats')).json();
+    const T = stats.tiers;
+    el.innerHTML = `<div class="kicker">Step 4 · Paid paths and prices</div><h2>Pick the pages agents pay for</h2>
+      <p class="muted">Add a rule per path. Everything without a rule stays free. You set the price of each tier.</p>
+      <div class="scroll"><table class="table"><thead><tr><th>Path</th><th>Tier</th><th>Your price</th></tr></thead><tbody>${site.rules.map((r, i) => `<tr style="--i:${i}"><td class="mono">${esc(r.pattern)}</td><td>${esc(r.tier_name)}</td><td class="mono">${money(r.price_usd)}</td></tr>`).join('')}</tbody></table></div>
+      <form class="row" id="rf"><div style="flex:2 1 180px"><label for="rp">Add a path</label><input id="rp" placeholder="/pricing or /members/*"></div><div style="flex:1 1 150px"><label for="rt">Tier</label><select id="rt">${Object.entries(T).map(([k, t]) => `<option value="${k}">${t.name}</option>`).join('')}</select></div><button class="btn ghost" type="submit" style="align-self:end">Add</button></form>
+      <div class="two-col">${Object.entries(T).map(([k, t]) => `<div><label for="p-${k}">${t.name}</label><input id="p-${k}" type="number" step="0.001" min="0.001" max="1" value="${site.prices_usd[k].toFixed(3)}"></div>`).join('')}</div>
+      <div class="row"><button class="btn" id="next" type="button">Save prices and continue</button></div>`;
+    $('rf').onsubmit = async (e) => { e.preventDefault(); const r = await post('/api/site/rules', { pattern: $('rp').value, tier: $('rt').value }); if (!r.ok) return toast(r.body.error); S.site = r.body.site; siteStep(); };
+    $('next').onclick = async () => {
+      const r = await post('/api/site', { prices_usd: Object.fromEntries(Object.keys(T).map((k) => [k, Number($(`p-${k}`).value)])) }, 'PUT');
+      if (!r.ok) return toast(r.body.error);
+      S.site = r.body.site; go(4);
+    };
+  } else {
+    if (!site) return go(1);
+    const path = (site.rules.find((r) => r.enabled)?.pattern || '/').replace('*', 'latest');
+    el.innerHTML = `<div class="kicker">Step 5 · Go live</div><h2>Send a bot and watch it get stopped</h2>
+      <p class="muted">This sends GPTBot without a key to <span class="mono">${esc(site.domain)}${esc(path)}</span> through the Setlq gate, exactly as your connector would.</p>
+      <div class="term" id="out" style="min-height:150px"><span class="d">Press the button.</span></div>
+      <div class="row"><button class="btn ghost" id="bot" type="button">Send GPTBot without a key</button><button class="btn" id="done" type="button">Open site console</button></div>
+      <p class="muted" style="font-size:13px">Agents find your prices at <a class="mono" href="/v1/sites/${esc(site.id)}/llms.txt" target="_blank" rel="noopener">/v1/sites/${esc(site.id)}/llms.txt</a></p>`;
+    $('bot').onclick = async () => {
+      const r = await post('/api/site/test', { path, ua: 'GPTBot/1.2' });
+      $('out').innerHTML = `${checksHtml(r.body.checks)}\n<span class="x">HTTP ${r.body.status} ${r.body.status === 402 ? 'Payment Required' : r.body.status === 403 ? 'Forbidden' : 'OK (free path)'}</span>\n${r.body.headers?.['Payment-Required'] ? `<span class="d">Payment-Required:</span> ${esc(r.body.headers['Payment-Required'])}\n` : ''}${esc(r.body.body?.message || r.body.message || '')}`;
+    };
+    $('done').onclick = finish;
+  }
+}
+
+async function draw() {
+  bar();
+  if (S.user.role === 'agent') agentStep(); else await siteStep();
+}
+
+(async () => {
+  S = await session;
+  if (!S.user) return (location.href = '/login?next=/onboarding');
+  const owner = S.user.role === 'site';
+  $('kick').textContent = owner ? `Set up your site · ${S.user.company || ''}` : `Set up your agent · ${S.user.company || S.user.name}`;
+  $('title').innerHTML = owner ? 'Start charging <span class="sheen">the bots that crawl you.</span>' : 'Two minutes to your <span class="sheen">first paid crawl.</span>';
+  step = Number(localStorage.getItem(posKey()) || 1);
+  if (owner && !S.site) step = 1;
+  const qs = new URLSearchParams(location.search);
+  if (!owner && qs.get('paid')) {
+    const r = await post('/api/checkout/confirm', { session_id: qs.get('paid') });
+    if (r.body.credited) toast(`Payment received: $${(r.body.credited / 1000).toFixed(2)} of credit added.`);
+    history.replaceState(null, '', '/onboarding');
+    S = await (await fetch('/api/auth/me')).json();
+    if (S.agent.balance_mills > 0) step = 3;
+  } else if (qs.get('canceled')) {
+    toast('Checkout canceled. No charge was made.');
+    history.replaceState(null, '', '/onboarding');
+  }
+  go(step);
+})();
+</script>
+</body>
+</html>

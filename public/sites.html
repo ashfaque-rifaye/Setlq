@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Site console · Setlq</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+<link rel="stylesheet" href="/css/app.css">
+<script src="/js/common.js"></script>
+<style>
+  .ai-card { display: grid; gap: 10px; padding: 14px; border-radius: 14px; border: 1px solid var(--border2); background: var(--ghost); }
+  .math { font: 13.5px/1.9 'JetBrains Mono', monospace; }
+  .math .row2 { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px dashed var(--border2); }
+  .math .row2:last-child { border-bottom: 0; font-weight: 700; }
+  .yes { font: 600 11px 'JetBrains Mono', monospace; }
+  textarea { width: 100%; font: inherit; font-size: 13.5px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border2); background: var(--input, transparent); color: var(--text); resize: vertical; }
+  .head { padding: 44px 0 26px; display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; align-items: end; }
+  .head h1 { font-size: clamp(34px, 4.4vw, 54px); line-height: 1.04; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .stats .card { padding: 18px; }
+  .layout { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+  .main { flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+  .side { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+  .table select, .table input { min-height: 36px; padding: 4px 8px; font-size: 13px; border-radius: 9px; width: auto; }
+  .bar { height: 8px; border-radius: 99px; background: var(--tint); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--text); border-radius: 99px; transition: width .8s cubic-bezier(.2,.8,.2,1); }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tabs button { min-height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border2); background: transparent; color: var(--muted); font: 500 13px Inter, sans-serif; cursor: pointer; }
+  .tabs button[aria-selected="true"] { color: var(--text); border-color: var(--text); background: var(--ghost); }
+  .code { margin: 0; max-height: 300px; min-height: 0; }
+  .switch { position: relative; width: 42px; height: 24px; flex: none; }
+  .switch input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; z-index: 1; min-height: 0; }
+  .switch span { position: absolute; inset: 0; border-radius: 99px; background: var(--tint); border: 1px solid var(--border2); transition: background .25s; }
+  .switch span::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: transform .25s cubic-bezier(.2,.8,.2,1), background .25s; }
+  .switch input:checked + span { background: var(--text); }
+  .switch input:checked + span::after { transform: translateX(18px); background: var(--bg); }
+  .switch input:focus-visible + span { outline: 2px solid var(--text); outline-offset: 2px; }
+  .prices { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .check { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; padding: 6px 0; animation: rise .35s ease-out both; }
+  .check b { flex: none; width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; border: 1.5px solid var(--text); }
+  .check.ok b { background: var(--text); color: var(--bg); }
+  .check.no b { background: transparent; }
+</style>
+</head>
+<body>
+<header id="nav"></header>
+<main class="wrap">
+  <div class="head">
+    <div>
+      <div class="kicker" id="kick">Site console</div>
+      <h1>Charge AI agents for<br><span class="sheen">the pages you choose.</span></h1>
+    </div>
+    <div class="row">
+      <span class="pill"><span class="dot"></span><span id="connPill">Connector</span></span>
+      <span class="pill" id="gatePill"></span>
+    </div>
+  </div>
+
+  <div class="card grid" id="noSite" hidden>
+    <h2>Add your site first</h2>
+    <p class="muted" style="margin:0">Connect your domain, install a connector and pick which pages agents pay for.</p>
+    <a class="btn" href="/onboarding" style="justify-self:start">Add your site</a>
+  </div>
+
+  <div id="console">
+  <div class="stats">
+    <div class="card stat"><div class="l">Revenue from AI agents</div><div class="v" id="s-rev">$0.000</div></div>
+    <div class="card stat"><div class="l">Paid crawls</div><div class="v" id="s-pages">0</div></div>
+    <div class="card stat"><div class="l">Cited answers sold</div><div class="v" id="s-ans">0</div></div>
+    <div class="card stat"><div class="l">402: bots asked to pay</div><div class="v" id="s-blocked">0</div></div>
+    <div class="card stat"><div class="l">403: refused by licence or rules</div><div class="v" id="s-denied">0</div></div>
+    <div class="card stat"><div class="l">Revenue from abroad</div><div class="v" id="s-abroad">0%</div></div>
+  </div>
+
+  <div class="layout">
+    <div class="main">
+      <div class="card grid">
+        <div class="row" style="justify-content:space-between">
+          <div><div class="kicker">1 · Connect your site</div><div class="muted" style="font-size:13px;margin-top:4px">The connector runs on your server. People pass straight through; AI agents are checked and charged by Setlq before your page is served.</div></div>
+          <button class="btn ghost small" id="verifyBtn" type="button">Check connector</button>
+        </div>
+        <div class="status" id="connStatus"><i></i><span id="connText">…</span><em id="connWhen"></em></div>
+        <div class="row"><span class="muted" style="font-size:13px">Site id</span><code class="mono" id="siteId"></code><span class="muted" style="font-size:13px">Site key</span><code class="mono" id="keyHint">—</code><button class="btn ghost small" id="keyBtn" type="button">New site key</button></div>
+        <div class="keybox" id="newKey" hidden></div>
+        <div class="tabs" role="tablist" aria-label="Connector">
+          <button role="tab" aria-selected="true" data-c="express">Node / Express</button>
+          <button role="tab" aria-selected="false" data-c="worker">Cloudflare Worker</button>
+          <button role="tab" aria-selected="false" data-c="nginx">Nginx</button>
+        </div>
+        <pre class="term code" id="snippet"></pre>
+        <div class="row" style="font-size:13px"><a class="mono" id="dl" href="/connectors/setlq-express.js" download>Download connector</a><span class="muted">Keep the site key on your server; never in page code.</span></div>
+      </div>
+
+      <div class="card grid">
+        <div class="row" style="justify-content:space-between"><div><div class="kicker">AI setup from your own site</div><div class="muted" style="font-size:13px;margin-top:4px">Paste your terms of use and some URLs. AI drafts the licence, which uses you allow, and the paid paths with tiers. You review and apply.</div></div><span class="pill" id="aiProv">AI</span></div>
+        <div class="two-col"><div><label for="aiTerms">Terms of use (paste)</label><textarea id="aiTerms" rows="5" placeholder="e.g. Content may be quoted with attribution. Use of content to train machine learning models is prohibited."></textarea></div>
+          <div><label for="aiUrls">Some of your URLs (one per line)</label><textarea id="aiUrls" rows="5" placeholder="https://yoursite.com/rates/jebel-ali-chennai&#10;https://yoursite.com/research/q4-outlook&#10;https://yoursite.com/blog/hello"></textarea></div></div>
+        <button class="btn small" id="aiDraft" type="button" style="justify-self:start">Draft my setup with AI</button>
+        <div id="aiDraftOut" hidden></div>
+      </div>
+
+      <div class="card grid">
+        <div><div class="kicker">2 · Pages agents pay for</div><div class="muted" style="font-size:13px;margin-top:4px">Each rule matches a path. The most specific rule wins; turn one off and those pages are free for agents again.</div></div>
+        <div class="scroll"><table class="table"><thead><tr><th>Path</th><th>Tier</th><th>Price per crawl</th><th>Charge</th><th></th></tr></thead><tbody id="rules"></tbody></table></div>
+        <form class="row" id="ruleForm">
+          <div style="flex:2 1 200px"><label for="rPat">Path</label><input id="rPat" placeholder="/pricing or /research/*" required></div>
+          <div style="flex:1 1 160px"><label for="rTier">Tier</label><select id="rTier"></select></div>
+          <button class="btn" type="submit" style="align-self:end">Add rule</button>
+        </form>
+        <form class="row" id="testForm">
+          <div style="flex:2 1 220px"><label for="tPath">Test a path as an AI bot (no key)</label><input id="tPath" placeholder="/research/anything"></div>
+          <div style="flex:1 1 150px"><label for="tUa">Bot</label><select id="tUa"><option>GPTBot/1.2</option><option>ClaudeBot/1.0</option><option>PerplexityBot/1.0</option><option>Bytespider</option></select></div>
+          <button class="btn ghost" type="submit" style="align-self:end">Send bot</button>
+        </form>
+        <div id="testOut" hidden></div>
+      </div>
+
+      <div class="card grid">
+        <div class="row" style="justify-content:space-between">
+          <div><div class="kicker">3 · Your prices and licence</div><div class="muted" style="font-size:13px;margin-top:4px">You set every price. Agents see them in your llms.txt before they crawl.</div></div>
+          <button class="btn ghost small" id="suggestBtn" type="button">Suggest tiers</button>
+        </div>
+        <div class="prices" id="prices"></div>
+        <div><label>Agents may use your pages for</label><div class="grid" style="gap:10px" id="policy"></div></div>
+        <div><label for="licence">Licence shown to agents</label><input id="licence" maxlength="200"></div>
+        <button class="btn" id="saveBtn" type="button" style="justify-self:start">Save prices and licence</button>
+      </div>
+
+      <div class="card grid">
+        <div class="kicker">Top paid pages</div>
+        <div class="scroll"><table class="table"><thead><tr><th>URL</th><th>Crawls</th><th>Revenue</th></tr></thead><tbody id="top"></tbody></table></div>
+        <div class="kicker" style="margin-top:6px">Revenue by tier</div>
+        <div id="tiers" class="grid" style="gap:12px"></div>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="card grid">
+        <div class="row" style="justify-content:space-between"><span class="kicker">Get paid · Stripe Connect</span><span class="pill" id="cxPill">Not connected</span></div>
+        <div class="math" id="cxMath"></div>
+        <div class="row" style="gap:8px"><button class="btn small" id="cxOnboard" type="button">Connect Stripe account</button><button class="btn ghost small" id="cxPay" type="button">Pay out now</button></div>
+        <div class="muted" style="font-size:12.5px" id="cxNote">Your earnings go to your own Stripe account (Connect, Express onboarding). Setlq keeps a 20% platform fee.</div>
+      </div>
+      <div class="card grid">
+        <div class="row" style="justify-content:space-between"><span class="kicker">Live crawls</span><span class="pill"><span class="dot"></span>live</span></div>
+        <div class="feed" id="feed"></div>
+      </div>
+      <div class="card grid">
+        <div class="row" style="justify-content:space-between"><span class="kicker">Where agents pay from</span><span class="pill" id="siteCountry"></span></div>
+        <div id="countries" class="grid" style="gap:8px"></div>
+        <p class="muted" style="font-size:13px;margin:0">Agents abroad pay by card in their own currency (Stripe Adaptive Pricing); prices are set in USD. Checkout collects the buyer's name and billing address for cross-border rules.</p>
+      </div>
+      <div class="card grid">
+        <span class="kicker">How agents find your prices</span>
+        <div class="grid" style="gap:6px;font-size:14px" id="disco"></div>
+      </div>
+      <div class="card grid">
+        <div class="kicker">Paying agents</div>
+        <div id="agents" class="grid" style="gap:8px"></div>
+      </div>
+    </div>
+  </div>
+  </div>
+</main>
+<footer><div class="wrap row" style="justify-content:space-between"><span>Setlq · Powered by Stripe · sandbox · test payments only</span><a href="/">Network overview →</a></div></footer>
+
+<script>
+nav('/sites');
+const $ = (id) => document.getElementById(id);
+let S = null, T = {}, P = {}, conn = 'express';
+const api = async (url, body, method = 'POST') => {
+  const r = await fetch(url, { method, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const b = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(b.error || b.message || `HTTP ${r.status}`);
+  return b;
+};
+const gateUrl = `${location.origin}/v1/gate`;
+const snippets = {
+  express: (s) => `<span class="d"># 1. Save the connector next to your app, then set two env vars</span>
+curl -o setlq-express.js ${location.origin}/connectors/setlq-express.js
+SETLQ_SITE_ID=${s.id}
+SETLQ_SITE_KEY=sst_test_…   <span class="d"># from "New site key", server only</span>
+
+<span class="d">// 2. app.js: before your routes</span>
+import { setlq } from './setlq-express.js';
+app.use(setlq({
+  siteId: process.env.SETLQ_SITE_ID,
+  siteKey: process.env.SETLQ_SITE_KEY,
+  gate: '${gateUrl}',
+}));`,
+  worker: (s) => `<span class="d"># Cloudflare Worker in front of any site (WordPress, Shopify, static)</span>
+curl -o worker.js ${location.origin}/connectors/setlq-worker.js
+<span class="d"># set GATE in worker.js to</span> ${gateUrl}
+npx wrangler secret put SETLQ_SITE_KEY
+npx wrangler deploy --var SETLQ_SITE_ID:${s.id}
+<span class="d"># then add a route: ${s.domain}/* → this worker</span>`,
+  nginx: (s) => `<span class="d"># Nginx: auth_request asks Setlq before serving AI bots</span>
+curl -o setlq.conf ${location.origin}/connectors/setlq-nginx.conf
+<span class="d"># replace YOUR_SETLQ_SITE_ID with</span> ${s.id}
+<span class="d"># include it in the server block for</span> ${s.domain}
+nginx -t && nginx -s reload`,
+};
+function paintSnippet() {
+  document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.c === conn));
+  $('snippet').innerHTML = snippets[conn](S);
+  $('dl').href = { express: '/connectors/setlq-express.js', worker: '/connectors/setlq-worker.js', nginx: '/connectors/setlq-nginx.conf' }[conn];
+}
+document.querySelectorAll('.tabs button').forEach((b) => b.onclick = async () => {
+  conn = b.dataset.c; paintSnippet();
+  if (!S.hosted) { try { S = (await api('/api/site/connector', { connector: conn }, 'PUT')).site; paintSite(); } catch {} }
+});
+
+function paintSite() {
+  $('kick').textContent = `Site console · ${S.name} · ${S.domain}`;
+  $('siteId').textContent = S.id;
+  $('keyHint').textContent = S.hosted ? 'hosted by Setlq' : (S.key_hint || '—');
+  $('keyBtn').hidden = S.hosted;
+  $('gatePill').textContent = S.gate_label;
+  $('connPill').textContent = S.connected ? `Connected · ${S.connector_label}` : 'Connector not seen yet';
+  $('connStatus').className = `status ${S.connected ? 'done' : 'wait'}`;
+  $('connText').textContent = S.hosted ? 'Setlq hosts the connector for this demo site. Every agent request is checked and charged live.' : S.connected ? `Connector live: ${S.connector_label}.` : `Waiting for the connector on ${S.domain}. Install it, then press "Check connector" (the first gated request also connects it).`;
+  $('siteCountry').textContent = `Site ${flag(S.country)} ${S.country}`;
+  $('rTier').innerHTML = Object.entries(T).map(([k, t]) => `<option value="${k}">${t.name}</option>`).join('');
+  $('rules').innerHTML = S.rules.map((r, i) => `<tr style="--i:${i}">
+    <td class="mono">${esc(r.pattern)}${r.label ? `<div class="muted" style="font:12px Inter">${esc(r.label)}</div>` : ''}</td>
+    <td><select data-rule="${r.id}" aria-label="Tier for ${esc(r.pattern)}">${Object.entries(T).map(([k, t]) => `<option value="${k}"${k === r.tier ? ' selected' : ''}>${t.name}</option>`).join('')}</select></td>
+    <td class="mono">${money(S.prices_usd[r.tier])}</td>
+    <td><label class="switch" aria-label="Charge agents for ${esc(r.pattern)}"><input type="checkbox" data-on="${r.id}"${r.enabled ? ' checked' : ''}><span></span></label></td>
+    <td><button class="btn ghost small" data-del="${r.id}" type="button" aria-label="Delete rule ${esc(r.pattern)}">Remove</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">No paid paths yet: every page is free for agents.</td></tr>';
+  document.querySelectorAll('[data-rule]').forEach((el) => el.onchange = () => ruleSave(el.dataset.rule, { tier: el.value }));
+  document.querySelectorAll('[data-on]').forEach((el) => el.onchange = () => ruleSave(el.dataset.on, { enabled: el.checked }));
+  document.querySelectorAll('[data-del]').forEach((el) => el.onclick = async () => { S = (await api(`/api/site/rules/${el.dataset.del}`, null, 'DELETE')).site; paintSite(); toast('Rule removed.'); });
+  $('prices').innerHTML = Object.entries(T).map(([k, t]) => `<div><label for="p-${k}">${t.name} <span class="muted">· ${esc(t.hint)}</span></label><input id="p-${k}" type="number" step="0.001" min="0.001" max="1" value="${S.prices_usd[k].toFixed(3)}"></div>`).join('')
+    + `<div><label for="p-answer">Cited answer</label><input id="p-answer" type="number" step="0.001" min="0.001" max="2" value="${S.answer_usd.toFixed(3)}"></div>`;
+  $('policy').innerHTML = Object.entries(P).map(([k, label]) => `<label class="row" style="margin:0;color:var(--text);font-size:14px"><span class="switch"><input type="checkbox" data-pol="${k}"${S.policy[k] ? ' checked' : ''}><span></span></span>${esc(label)}</label>`).join('');
+  $('licence').value = S.licence || '';
+  $('disco').innerHTML = [`/v1/sites/${S.id}/llms.txt`, `/v1/sites/${S.id}`, '/.well-known/setlq.json', '/llms.txt'].map((u) => `<a class="mono" href="${u}" target="_blank" rel="noopener">${u}</a>`).join('');
+  $('suggestBtn').hidden = !S.hosted;
+  paintSnippet();
+}
+async function ruleSave(id, body) { S = (await api(`/api/site/rules/${id}`, body, 'PUT')).site; paintSite(); toast('Rule saved: applies to the next crawl.'); }
+$('ruleForm').onsubmit = async (e) => {
+  e.preventDefault();
+  try { S = (await api('/api/site/rules', { pattern: $('rPat').value, tier: $('rTier').value })).site; $('rPat').value = ''; paintSite(); toast('Paid path added.'); } catch (err) { toast(err.message); }
+};
+$('testForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const r = await api('/api/site/test', { path: $('tPath').value || (S.rules[0]?.pattern || '/').replace('*', 'example'), ua: $('tUa').value });
+  $('testOut').hidden = false;
+  $('testOut').innerHTML = `<div class="status ${r.status === 200 ? 'done' : ''}"><i></i><b>HTTP ${r.status}</b><span>${r.status === 402 ? 'Payment Required' : r.status === 403 ? 'Forbidden' : 'Served free'}</span><em>${esc(r.body?.price_usd != null ? money(r.body.price_usd) : '')}</em></div>`
+    + r.checks.map((c, i) => `<div class="check ${c.ok ? 'ok' : 'no'}" style="animation-delay:${i * 90}ms"><b>${c.ok ? '✓' : '✕'}</b><span><span class="mono">${c.step}</span> · ${esc(c.detail)}</span></div>`).join('');
+};
+$('keyBtn').onclick = async () => {
+  if (!confirm('Make a new site key? The old one stops working at once, so update your connector.')) return;
+  const r = await api('/api/site/key');
+  $('newKey').hidden = false;
+  $('newKey').innerHTML = `<span style="flex:1">${esc(r.site_key)}</span><button class="btn small" type="button" id="cpKey">Copy</button>`;
+  $('cpKey').onclick = () => { navigator.clipboard.writeText(r.site_key); toast('Site key copied. It is shown only once.'); };
+  $('keyHint').textContent = r.key_hint;
+};
+$('verifyBtn').onclick = async () => {
+  $('verifyBtn').disabled = true;
+  const r = await api('/api/site/verify');
+  $('verifyBtn').disabled = false;
+  toast(r.message, 6000);
+  if (r.site) { S = r.site; paintSite(); }
+};
+$('saveBtn').onclick = async () => {
+  const prices_usd = Object.fromEntries(Object.keys(T).map((k) => [k, Number($(`p-${k}`).value)]));
+  const policy = Object.fromEntries([...document.querySelectorAll('[data-pol]')].map((el) => [el.dataset.pol, el.checked]));
+  try { S = (await api('/api/site', { prices_usd, answer_usd: Number($('p-answer').value), policy, licence: $('licence').value }, 'PUT')).site; paintSite(); toast('Saved. New prices apply to the next crawl.'); } catch (err) { toast(err.message); }
+};
+$('suggestBtn').onclick = async () => {
+  const b = $('suggestBtn'); b.disabled = true; b.textContent = 'Reading your pages…';
+  const r = await api('/api/site/suggest');
+  b.disabled = false; b.textContent = 'Suggest tiers';
+  toast(`Suggested tiers for ${r.results.length} pages. You set the final prices.`, 5000);
+  load();
+};
+
+function feedItem(r) {
+  const top = r.type === 'topup' || r.type === 'auto_topup_failed';
+  const st = r.status || r.type;
+  const tag = r.type === 'auto_topup_failed' ? '<span class="tag block">DECLINED</span>' : top ? `<span class="tag">${r.source === 'auto' ? 'AUTO TOP-UP' : 'TOP-UP'}</span>`
+    : st === 'paid' ? `<span class="tag">${r.kind === 'answer' ? 'ANSWER' : 'PAID'}</span>` : st === 'denied' ? '<span class="tag block">403</span>' : '<span class="tag block">402</span>';
+  const el = document.createElement('div');
+  el.className = 'item';
+  const what = top ? `credit pack ${mills(r.mills, 2)}${r.country ? ` · ${flag(r.country)} ${r.country}` : ''}` : `${esc((r.path || '').replace(/^https:\/\/[^/]+/, ''))}${r.reason && st !== 'paid' ? ` · ${esc(r.reason)}` : ''}`;
+  el.innerHTML = `${tag}<b style="white-space:nowrap">${esc(r.agent_name || r.agent || 'agent')}</b><span class="p">${what}</span>${top ? '' : `<span class="mono">${mills(r.price_mills)}</span>`}`;
+  return el;
+}
+// ---- AI setup ----
+$('aiDraft').onclick = async () => {
+  const b = $('aiDraft'); b.disabled = true; b.textContent = 'Reading your terms and URLs…';
+  try {
+    const { draft } = await api('/api/site/ai-setup', { terms: $('aiTerms').value, urls: $('aiUrls').value });
+    $('aiDraftOut').hidden = false;
+    $('aiDraftOut').innerHTML = `<div class="ai-card"><div class="row" style="justify-content:space-between"><b>Draft</b><span class="muted mono" style="font-size:11px">${esc(draft.generated_by || '')}</span></div>
+      <div style="font-size:13.5px"><span class="muted">Licence:</span> ${esc(draft.licence || '')}</div>
+      <div style="font-size:13.5px"><span class="muted">Agents may use pages for:</span> ${Object.entries(draft.policy || {}).map(([k, v]) => `<span class="yes" style="${v ? '' : 'text-decoration:line-through;opacity:.5'}">${k}</span>`).join(' · ')}</div>
+      <div class="scroll"><table class="table"><thead><tr><th>Path</th><th>Tier</th><th>Why</th></tr></thead><tbody>${(draft.rules || []).map((r) => `<tr><td class="mono" style="font-size:12px">${esc(r.pattern)}</td><td>${esc(T[r.tier]?.name || r.tier)}</td><td class="muted" style="font-size:12.5px">${esc(r.why || r.label || '')}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">No paid paths proposed.</td></tr>'}</tbody></table></div>
+      ${draft.notes ? `<div class="muted" style="font-size:12px">${esc(draft.notes)}</div>` : ''}<button class="btn small" id="aiApply" type="button">Apply to my site</button></div>`;
+    $('aiApply').onclick = async () => { const r = await api('/api/site/ai-apply', { draft }); S = r.site; paintSite(); $('aiDraftOut').hidden = true; toast(`Applied: licence, uses and ${r.added} paid paths. Prices stay yours.`, 5000); };
+  } catch (err) { toast(err.message); }
+  b.disabled = false; b.textContent = 'Draft my setup with AI';
+};
+// ---- Connect payouts ----
+async function loadPayouts() {
+  try {
+    const p = await (await fetch('/api/site/payouts')).json();
+    const row = (k, v) => `<div class="row2"><span>${k}</span><span>${v}</span></div>`;
+    $('cxMath').innerHTML = row('Earned from agents', money(p.earned_usd, 3)) + row('Not paid out yet', money(p.unpaid_usd, 3)) + row(`Setlq fee (${p.fee_pct}%)`, '−' + money(p.fee_usd, 3)) + row('Your payout', money(p.net_usd, 3));
+    const c = p.connect || {};
+    $('cxPill').textContent = !c.connected ? 'Not connected' : c.payouts_enabled ? 'Payouts on' : c.details_submitted ? 'In review' : 'Finish onboarding';
+    $('cxOnboard').textContent = c.connected ? 'Continue onboarding' : 'Connect Stripe account';
+    $('cxOnboard').hidden = !!c.payouts_enabled;
+    if (p.payouts?.length) $('cxNote').textContent = `Last payout: ${money(p.payouts[0].net_mills / 1000, 2)} (transfer ${p.payouts[0].transfer}).`;
+  } catch {}
+}
+$('cxOnboard').onclick = async () => {
+  try { const r = await api('/api/site/connect', {}); location.href = r.url; } catch (err) { $('cxNote').textContent = err.message; toast(err.message, 7000); }
+};
+$('cxPay').onclick = async () => {
+  try { const r = await api('/api/site/payout', {}); toast(`Paid out ${mills(r.net_mills, 2)} to your Stripe account (fee ${mills(r.fee_mills, 2)}).`, 6000); loadPayouts(); } catch (err) { $('cxNote').textContent = err.message; toast(err.message, 7000); }
+};
+loadPayouts();
+if (new URLSearchParams(location.search).get('connect')) { toast('Back from Stripe onboarding.'); history.replaceState(null, '', '/sites'); }
+
+async function load() {
+  const me = await session;
+  if (!me.site) { $('noSite').hidden = false; $('console').hidden = true; return; }
+  const s = await (await fetch(`/api/stats?site=${encodeURIComponent(me.site.id)}`)).json();
+  T = s.tiers; P = s.purposes;
+  if (!S || !document.activeElement || document.activeElement === document.body) { S = s.site; paintSite(); }
+  countTo($('s-rev'), s.revenue_usd, (v) => `$${v.toFixed(3)}`);
+  countTo($('s-pages'), s.pages_sold);
+  countTo($('s-ans'), s.answers_sold);
+  countTo($('s-blocked'), s.blocked);
+  countTo($('s-denied'), s.denied);
+  countTo($('s-abroad'), s.cross_border.share * 100, (v) => `${v.toFixed(0)}%`);
+  $('countries').innerHTML = s.countries.map((c) => `<div class="row" style="justify-content:space-between;font-size:14px"><span>${flag(c.country)} ${c.country === '??' ? 'Unknown' : c.country}${c.country === S.country ? ' <span class="muted">(domestic)</span>' : ''} <span class="muted">· ${c.agents} agent${c.agents > 1 ? 's' : ''}${c.currencies ? ` · paid in ${esc(c.currencies)}` : ''}</span></span><span class="mono">${money(c.spent_usd)}</span></div>`).join('') || '<span class="muted" style="font-size:14px">No paying agents yet.</span>';
+  $('top').innerHTML = s.top_pages.map((p, i) => `<tr style="--i:${i}"><td class="mono" style="font-size:12px">${esc(p.url.replace(/^https:\/\//, ''))}</td><td class="mono">${p.crawls}</td><td class="mono">${money(p.revenue_usd)}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">No paid crawls yet.</td></tr>';
+  const max = Math.max(0.001, ...Object.values(s.by_tier).map((x) => x.revenue_usd));
+  $('tiers').innerHTML = Object.entries(T).map(([k, t]) => { const b = s.by_tier[k]; return `<div><div class="row" style="justify-content:space-between;font-size:14px"><span>${t.name} <span class="muted">· ${b.crawls} crawls · ${money(S.prices_usd[k])}</span></span><span class="mono">${money(b.revenue_usd)}</span></div><div class="bar"><i style="width:0" data-w="${(b.revenue_usd / max) * 100}"></i></div></div>`; }).join('');
+  requestAnimationFrame(() => document.querySelectorAll('#tiers .bar i').forEach((i) => { i.style.width = `${i.dataset.w}%`; }));
+  $('agents').innerHTML = s.by_agent.map((a) => `<div class="row" style="justify-content:space-between;font-size:14px"><span>${esc(a.agent_name)}</span><span class="mono">${a.n} · ${mills(a.m)}</span></div>`).join('') || '<span class="muted" style="font-size:14px">No paying agents yet.</span>';
+  const feed = $('feed'); feed.innerHTML = '';
+  s.recent.forEach((r) => feed.appendChild(feedItem(r)));
+  if (!s.recent.length) feed.innerHTML = '<span class="muted" style="font-size:14px">Waiting for agents…</span>';
+}
+let t;
+live((e) => {
+  if (S && e.site_id && e.site_id !== S.id) return;
+  if (['paid', 'blocked', 'denied'].includes(e.type)) {
+    const feed = $('feed');
+    if (feed.firstElementChild?.tagName === 'SPAN') feed.innerHTML = '';
+    feed.prepend(feedItem(e));
+  }
+  clearTimeout(t); t = setTimeout(load, 700);
+});
+load();
+</script>
+</body>
+</html>

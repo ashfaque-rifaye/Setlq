@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Create account · Setlq</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+<link rel="stylesheet" href="/css/app.css">
+<script src="/js/common.js"></script>
+</head>
+<body>
+<header id="nav"></header>
+<main class="auth">
+  <section class="auth-art" aria-label="Setlq">
+    <div class="in">
+      <h2><span class="sheen">Every crawl has a price.</span></h2>
+      <p>Any site, from news and research to product catalogs, rate cards and listings, can charge AI agents per page. Agents pay from prepaid Stripe credit, from any country.</p>
+      <ul><li>You choose which pages cost money, and the price</li><li>Unpaid bots get HTTP 402; out-of-policy bots get 403</li><li>New agents start with $10 of free credit</li><li>Agents abroad pay in their own currency</li></ul>
+    </div>
+  </section>
+  <section class="auth-form">
+    <form id="form" novalidate>
+      <div class="kicker">Create account · step 1 of 3</div>
+      <h1>What brings you here?</h1>
+      <div class="err" id="err" hidden role="alert"></div>
+      <fieldset class="roles"><legend>I want to</legend>
+        <label class="role"><input type="radio" name="role" value="agent" checked><span><b>Buy content for my AI agent</b><span>Get an API key and $10 of free credit, set spending rules, and crawl paid pages, videos and photos. Top up by card when you need more.</span></span></label>
+        <label class="role"><input type="radio" name="role" value="site"><span><b>Charge AI agents that crawl my site</b><span>Connect any site with a connector, pick paid paths and prices, and see revenue live.</span></span></label>
+      </fieldset>
+      <div class="two-col">
+        <div><label for="name">Your name</label><input id="name" autocomplete="name" required placeholder="Sam Rivera"></div>
+        <div><label for="company" id="companyLabel">Company or agent</label><input id="company" autocomplete="organization" placeholder="Atlas Research"></div>
+      </div>
+      <div><label for="email">Work email</label><input id="email" type="email" autocomplete="email" required placeholder="you@company.com"></div>
+      <div><label for="password">Password</label><input id="password" type="password" autocomplete="new-password" required minlength="8" placeholder="At least 8 characters"></div>
+      <button class="btn" id="go" type="submit">Create account</button>
+      <p class="muted" style="margin:0;font-size:14px">Already have an account? <a href="/login">Log in</a></p>
+    </form>
+  </section>
+</main>
+<script>
+nav('/signup');
+const $ = (id) => document.getElementById(id);
+const role = () => document.querySelector('input[name=role]:checked').value;
+const want = new URLSearchParams(location.search).get('role');
+if (want === 'site' || want === 'publisher') document.querySelector('input[value=site]').checked = true;
+const paintRole = () => {
+  const pub = role() === 'site';
+  $('companyLabel').textContent = pub ? 'Site or business name' : 'Company or agent';
+  $('company').placeholder = pub ? 'Acme Supplies' : 'Atlas Research';
+};
+document.querySelectorAll('input[name=role]').forEach((r) => r.onchange = paintRole);
+paintRole();
+const fail = (m) => { $('err').textContent = m; $('err').hidden = false; };
+$('form').onsubmit = async (e) => {
+  e.preventDefault();
+  $('err').hidden = true;
+  if ($('password').value.length < 8) return fail('Use a password of at least 8 characters.');
+  $('go').disabled = true; $('go').textContent = 'Creating your account…';
+  const r = await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ role: role(), name: $('name').value, company: $('company').value, email: $('email').value, password: $('password').value }) });
+  const b = await r.json().catch(() => ({}));
+  $('go').disabled = false; $('go').textContent = 'Create account';
+  if (!r.ok) return fail(b.error || 'Could not create the account.');
+  // The API key is shown once, on the next screen. Keep it only for this tab.
+  if (b.api_key) sessionStorage.setItem('setlq-new-key', b.api_key);
+  location.href = b.next;
+};
+</script>
+</body>
+</html>

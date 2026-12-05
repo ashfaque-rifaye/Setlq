@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent console · Setlq</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+<link rel="stylesheet" href="/css/app.css">
+<script src="/js/common.js"></script>
+<style>
+  .head { padding: 44px 0 26px; display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; align-items: end; }
+  .head h1 { font-size: clamp(34px, 4.4vw, 54px); line-height: 1.04; }
+  .layout { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+  .side { flex: 1 1 360px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+  .main { flex: 999 1 560px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+  .balance { font-size: 56px; font-weight: 650; letter-spacing: -.05em; font-variant-numeric: tabular-nums; line-height: 1; }
+  .packs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .pack { flex-direction: column; min-height: 76px; gap: 2px; }
+  .pack small { font-weight: 500; opacity: .75; font-size: 12px; }
+  .kv { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .kv:last-child { border-bottom: 0; }
+  .kv span:last-child { font-family: 'JetBrains Mono', Consolas, monospace; text-align: right; }
+  .keybox { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--border2); font-family: 'JetBrains Mono', Consolas, monospace; font-size: 13px; word-break: break-all; }
+  .hero-cube { width: 100%; aspect-ratio: 16/10; border-radius: 14px; background: var(--cube) center/cover; border: 1px solid var(--border); }
+  pre.code { margin: 0; padding: 14px; border-radius: 12px; background: #050505; color: #E6E6E6; font-size: 12.5px; overflow-x: auto; border: 1px solid #1F1F1F; }
+  [hidden] { display: none !important; }
+</style>
+<style>
+  .bgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 18px; }
+  .modes, .plans { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); }
+  .mode, .plan { text-align: left; display: grid; gap: 6px; align-content: start; padding: 14px; border-radius: 14px; border: 1px solid var(--border2); background: transparent; color: var(--text); font: inherit; cursor: pointer; transition: border-color .2s, transform .2s; }
+  .mode span, .plan span { color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+  .plan em { font-style: normal; font: 600 18px 'JetBrains Mono', monospace; }
+  .mode.on, .plan.on { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
+  .mode:hover, .plan:hover { transform: translateY(-2px); }
+  #modeCredits { cursor: default; }
+  .ai-card { display: grid; gap: 8px; padding: 14px; border-radius: 14px; border: 1px solid var(--border2); background: var(--ghost); }
+  .ai-card ul { margin: 0; padding-left: 18px; font-size: 13px; color: var(--muted); }
+  .scen { display: flex; flex-wrap: wrap; gap: 8px; }
+  .hold { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border: 1px dashed var(--border2); border-radius: 12px; font-size: 13.5px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<header id="nav"></header>
+<main class="wrap">
+  <div class="head">
+    <div>
+      <div class="kicker">Agent console</div>
+      <h1>Buy the web<br><span class="sheen">one page at a time.</span></h1>
+    </div>
+    <p class="muted" style="max-width:440px;margin:0">Start with $10 of free crawl credits, then prepay or go postpaid, on a plan that fits. Each site sets its own price. Your agent pays only inside the spending rules you set here.</p>
+  </div>
+
+  <div class="card charged" style="margin-bottom:18px">
+    <div class="kicker">How you're charged</div>
+    <ol class="flow">
+      <li><b>1 · Crawl credits, then prepay or postpaid</b><span>$10 of free crawl credits at signup (a Stripe promotional credit grant), plus your plan's monthly credits. Then prepay with packs in Stripe Checkout, or go postpaid and pay one usage invoice a month.</span></li>
+      <li><b>2 · Crawl</b><span>Each paid page or answer is taken from your credit at the site's own price, often under one cent. Free paths cost nothing.</span></li>
+      <li><b>3 · Stay in limits</b><span>Every crawl is checked against your cap per crawl, daily budget and allowed purposes before any money moves.</span></li>
+      <li><b>4 · Proof</b><span>Each charge returns a receipt and a Stripe meter event. Credit grants pay the invoice first; postpaid usage beyond them is charged to your card.</span></li>
+    </ol>
+  </div>
+
+  <section id="billing" class="bgrid" style="margin-bottom:18px">
+    <div class="card grid">
+      <div class="row" style="justify-content:space-between"><span class="kicker">How you pay</span><span class="pill" id="modePill">Prepaid</span></div>
+      <div class="modes">
+        <div class="mode on" id="modeCredits"><b>Crawl credits</b><span id="credLine">$10 free at signup + plan credits. Always used first.</span></div>
+        <button class="mode" id="modePrepaid" type="button"><b>Prepaid</b><span>Buy packs, optional auto top-up. 402 when empty.</span></button>
+        <button class="mode" id="modePostpaid" type="button"><b>Postpaid</b><span>Card on file. One Stripe usage invoice a month, up to your limit.</span></button>
+      </div>
+      <div class="row" style="gap:10px;align-items:end">
+        <div style="flex:1;min-width:140px"><label for="ppLimit">Postpaid monthly limit (USD)</label><input id="ppLimit" type="number" min="5" max="500" step="5" value="50"></div>
+        <button class="btn ghost small" id="settleBtn" type="button">Close the month now</button>
+      </div>
+      <div class="muted" style="font-size:12.5px" id="modeNote">Postpaid saves a card with Stripe Checkout (setup mode, no charge). At month end Stripe invoices metered usage, applies your credit grants, and charges the card for the rest.</div>
+    </div>
+
+    <div class="card grid">
+      <div class="row" style="justify-content:space-between"><span class="kicker">Plan</span><span class="pill" id="planNow">Pay as you go</span></div>
+      <div class="plans">
+        <div class="plan" data-plan="payg"><b>Pay as you go</b><em>$0</em><span>Metered per crawl. $10 free to start.</span></div>
+        <div class="plan" data-plan="pro"><b>Pro</b><em>$49/mo</em><span>7-day free trial. $60 crawl credits a month, $200 postpaid limit.</span><button class="btn small" data-buy="pro" type="button">Start trial</button></div>
+        <div class="plan" data-plan="team"><b>Team</b><em>$15/seat</em><span>14-day trial. $20 credits per seat, shared. Min 2 seats.</span>
+          <div class="row" style="gap:8px"><input id="seats" type="number" min="2" max="50" value="3" style="width:72px" aria-label="Seats"><button class="btn small" data-buy="team" type="button">Start trial</button></div></div>
+      </div>
+      <div class="muted" style="font-size:12.5px" id="planNote">Plans are Stripe subscriptions with free trials. Team is priced per seat; changing seats is prorated.</div>
+    </div>
+
+    <div class="card grid">
+      <div class="row" style="justify-content:space-between"><span class="kicker">Payments, refunds and holds</span><button class="btn ghost small" id="holdBtn" type="button">Hold $20 for a crawl job</button></div>
+      <div id="holds"></div>
+      <div class="scroll"><table class="table"><thead><tr><th>Payment</th><th>Credit</th><th>Refunded</th><th></th></tr></thead><tbody id="pays"><tr><td colspan="4" class="muted">No payments yet.</td></tr></tbody></table></div>
+      <div class="muted" style="font-size:12.5px">Refunds return unspent credit, in full or in part, to the card in the currency it was charged in. A hold authorizes your card now; Setlq captures only what the job used and releases the rest.</div>
+    </div>
+
+    <div class="card grid">
+      <div class="row" style="justify-content:space-between"><span class="kicker">Payment scenarios (Stripe test cards)</span><span class="pill" id="frozenPill" hidden>Paused: dispute open</span></div>
+      <div class="scen" id="scen"></div>
+      <div id="scenOut" class="term" style="min-height:64px"><span class="d">Run a $5 test top-up with a Stripe test card to see how Setlq handles it.</span></div>
+      <div id="disputes"></div>
+    </div>
+  </section>
+
+  <!-- console -->
+  <section id="console" class="layout">
+    <div class="side">
+      <div class="card grid">
+        <div class="row" style="justify-content:space-between"><span class="kicker">Balance</span><span class="pill" id="planPill"><span class="dot"></span><span>No plan yet</span></span></div>
+        <div class="balance" id="balance">$0.000</div>
+        <div class="muted" style="font-size:13px" id="agentName"></div>
+        <div class="packs" id="packs">
+          <button class="btn ghost pack" data-pack="5" type="button">$5<small>5,000 mills</small></button>
+          <button class="btn pack" data-pack="10" type="button">$10<small>10,000 mills</small></button>
+          <button class="btn ghost pack" data-pack="25" type="button">$25<small>25,000 mills</small></button>
+        </div>
+        <div class="muted" style="font-size:12.5px" id="packNote">First top-up starts your pay-per-crawl plan in Stripe Checkout. Test card 4242 4242 4242 4242.</div>
+      </div>
+
+      <div class="card grid" id="rules">
+        <div class="row" style="justify-content:space-between"><span class="kicker">Spending rules</span><span class="pill" id="spentPill">$0 today</span></div>
+        <div class="bar"><i id="spentBar" style="width:0"></i></div>
+        <div class="two-col">
+          <div><label for="mCap">Max per crawl (USD)</label><input id="mCap" type="number" step="0.001" min="0.001" max="1"></div>
+          <div><label for="mDay">Daily budget (USD)</label><input id="mDay" type="number" step="0.5" min="0.01" max="500"></div>
+        </div>
+        <div><label>Allowed purposes</label><div class="row" id="mPurp" style="gap:16px"></div></div>
+        <div class="row" style="gap:8px"><button class="btn ghost small" id="mSave" type="button">Save rules</button><button class="btn small" id="aiReview" type="button">AI review of my spending</button></div>
+        <div id="aiOut" hidden></div>
+        <div class="muted" style="font-size:12.5px">Your key can only spend inside these rules. A crawl above the cap, past the budget or for a purpose you did not allow gets HTTP 403 and costs nothing.</div>
+      </div>
+
+      <div class="card grid">
+        <div class="row" style="justify-content:space-between"><span class="kicker">Auto top-up</span><span class="pill" id="autoPill">Off</span></div>
+        <div style="font-size:14px" id="cardLine" class="muted">No card saved yet. Your first Checkout saves it.</div>
+        <div><label for="autoSel">When credit drops below $1, charge my saved card for</label>
+          <select id="autoSel"><option value="0">Off: pause and return 402</option><option value="5">$5 of credit</option><option value="10">$10 of credit</option><option value="25">$25 of credit</option></select></div>
+        <div class="muted" style="font-size:12.5px">Agents run unattended, so they can't stop to open Checkout. Auto top-up charges the saved card off-session and adds a Stripe credit grant.</div>
+        <button class="btn ghost small" id="portalBtn" type="button" style="justify-self:start">Invoices and card · Stripe portal</button>
+      </div>
+
+      <div class="card grid">
+        <div class="row" style="justify-content:space-between"><span class="kicker">Proof in Stripe</span><button class="btn ghost small" id="proofBtn" type="button">Refresh</button></div>
+        <div id="proof" class="muted" style="font-size:14px">Top up to see your credit grant, metered usage and upcoming invoice.</div>
+      </div>
+
+      <div class="card grid">
+        <div class="row" style="justify-content:space-between"><span class="kicker">Single-use spend token</span><span class="pill">Agentic commerce</span></div>
+        <div class="row" style="gap:8px;align-items:end">
+          <div style="flex:1;min-width:90px"><label for="tMax">Up to (USD)</label><input id="tMax" type="number" min="0.001" max="1" step="0.005" value="0.05"></div>
+          <div style="flex:2;min-width:140px"><label for="tSite">Site</label><select id="tSite"><option value="">Any site</option></select></div>
+        </div>
+        <button class="btn ghost small" id="tMake" type="button" style="justify-self:start">Make a token</button>
+        <div class="keybox" id="tOut" hidden></div>
+        <div class="muted" style="font-size:12.5px">Hand it to a sub-agent or a checkout step: it pays once, up to the amount, on that site, and expires in 15 minutes.</div>
+      </div>
+
+      <div class="card grid">
+        <span class="kicker">Your key</span>
+        <div class="keybox"><span id="keyText" style="flex:1"></span><button class="btn ghost small" id="copyKey" type="button">New key</button></div>
+        <div class="muted" style="font-size:12.5px" id="keyNote">Your full key was shown once at sign-up. A new key replaces the old one at once.</div>
+      </div>
+    </div>
+
+    <div class="main">
+      <div class="card grid">
+        <div class="row" style="justify-content:space-between">
+          <div><div class="kicker">Research agent</div><h2 style="font-size:26px;margin-top:6px">Run a paid research task</h2></div>
+          <span class="pill"><span class="dot"></span><span id="netPill">Live across the Setlq network</span></span>
+        </div>
+        <div class="row" style="align-items:stretch">
+          <label for="task" class="sr" style="position:absolute;left:-9999px">Task</label>
+          <input id="task" style="flex:1;min-width:240px" value="Freight rates Jebel Ali to Chennai and FX fees for small exporters">
+          <label for="purpose" class="sr" style="position:absolute;left:-9999px">Purpose</label>
+          <select id="purpose" style="width:auto"><option value="search">purpose: search</option><option value="answer">purpose: answer</option><option value="training">purpose: training</option></select>
+          <button class="btn" id="runBtn" type="button">Run agent</button>
+        </div>
+        <div class="term" id="term" aria-live="polite"><span class="d">Agent idle. Press Run agent.</span></div>
+      </div>
+
+      <div class="card grid">
+        <div class="row" style="justify-content:space-between"><span class="kicker">Recent reads</span><span class="muted" style="font-size:13px" id="readsSum"></span></div>
+        <div class="scroll"><table class="table"><thead><tr><th>When</th><th>Site</th><th>URL or question</th><th>Purpose</th><th>Price</th><th>Status</th></tr></thead><tbody id="reads"></tbody></table></div>
+      </div>
+
+      <div class="card grid" id="api">
+        <span class="kicker">API</span>
+        <pre class="code" id="apiCode"></pre>
+      </div>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap row" style="justify-content:space-between"><span>Setlq · Powered by Stripe · sandbox · test payments only</span><a href="/#network">Sites on the network →</a></div></footer>
+
+<script>
+nav('/agent');
+let key = null; // a freshly made key, shown once; the console itself uses your login session
+let me = null;
+const $ = (id) => document.getElementById(id);
+const api = async (path, opts = {}) => {
+  const r = await fetch(path, { ...opts, headers: { 'content-type': 'application/json', 'x-setlq-console': '1', ...(opts.headers || {}) } });
+  const body = await r.json().catch(() => ({}));
+  return { status: r.status, body, headers: r.headers };
+};
+
+function showSection() {}
+
+async function refresh() {
+  const r = await api('/api/me');
+  if (r.status === 401) return (location.href = '/login?next=/agent');
+  me = r.body.agent;
+  showSection();
+  countTo($('balance'), me.balance_usd, (v) => `$${v.toFixed(3)}`);
+  $('agentName').textContent = `${me.name} · ${me.email} · Stripe customer ${me.stripe_customer}`;
+  $('planPill').lastElementChild.textContent = me.plan ? `${me.plan.name} · ${me.plan.status}` : (me.has_plan ? 'Pay as you go' : 'No plan yet');
+  renderBilling();
+  $('packNote').textContent = `${me.welcome_usd ? `Includes your ${money(me.welcome_usd, 2)} welcome credit (a Stripe promotional credit grant). ` : ''}${me.has_plan ? 'Need more? Buy a pack in Stripe Checkout; it lands as a paid credit grant.' : 'Your first pack starts the pay-per-crawl plan in Stripe Checkout.'} Test card 4242 4242 4242 4242.`;
+  $('keyText').textContent = key || me.key_hint;
+  const where = [me.country && `Billing country ${flag(me.country)} ${me.country}`, me.paid_currency && `paid in ${me.paid_currency.toUpperCase()}`].filter(Boolean).join(' · ');
+  $('cardLine').textContent = me.card ? `${me.card.brand.toUpperCase()} •••• ${me.card.last4}${me.card.country ? ` (issued in ${me.card.country})` : ''}${where ? ` · ${where}` : ''}` : 'No card saved yet. Your first Checkout saves it.';
+  $('autoSel').value = String(me.auto_topup || 0);
+  $('autoSel').disabled = !me.card;
+  $('autoPill').textContent = me.auto_topup ? `On · ${me.auto_topup} below ${me.low_balance_usd.toFixed(0)}` : 'Off';
+  const m = me.mandate;
+  if (document.activeElement?.closest?.('#rules') == null) {
+    $('mCap').value = m.max_per_crawl_usd.toFixed(3); $('mDay').value = m.daily_budget_usd.toFixed(2);
+    $('mPurp').innerHTML = ['search', 'answer', 'training'].map((p) => `<label class="row" style="margin:0;gap:6px;color:var(--text);font-size:14px"><input type="checkbox" value="${p}" style="width:auto;min-height:0"${m.purposes.includes(p) ? ' checked' : ''}>${p}</label>`).join('');
+  }
+  $('spentPill').textContent = `${money(m.spent_today_usd)} of ${money(m.daily_budget_usd, 2)} today`;
+  requestAnimationFrame(() => { $('spentBar').style.width = `${Math.min(100, (m.spent_today_usd / m.daily_budget_usd) * 100)}%`; });
+  const reads = r.body.reads;
+  const st = (x) => x.status === 'paid' ? `<span class="tag">PAID${x.metered ? ' · METERED' : ''}</span>` : x.status === 'refunded' ? '<span class="tag">REFUNDED</span>' : `<span class="tag block" title="${esc(x.reason || '')}">${x.status === 'denied' ? '403' : '402'}</span>`;
+  $('reads').innerHTML = reads.map((x, i) => `<tr style="--i:${i}"><td class="muted">${ago(x.created_at)}</td><td>${esc(x.site_name || '—')}<div class="muted" style="font-size:12px">${x.kind === 'answer' ? 'cited answer' : 'page'}</div></td><td class="mono" style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px">${esc((x.url || x.path || '').replace(/^https:\/\//, ''))}</td><td class="mono" style="font-size:12px">${esc(x.purpose || '')}</td><td class="mono">${mills(x.price_mills)}</td><td>${st(x)}${x.reason && x.status !== 'paid' ? `<div class="muted" style="font-size:11px">${esc(x.reason)}</div>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">No crawls yet.</td></tr>';
+  const paid = reads.filter((x) => x.status === 'paid');
+  $('readsSum').textContent = paid.length ? `${paid.length} paid · ${mills(paid.reduce((s, x) => s + x.price_mills, 0))}` : '';
+  const origin = location.origin;
+  $('apiCode').textContent = `# export SETLQ_KEY=stq_test_...   (your key)
+# sites, paid paths and prices (free)
+curl ${origin}/v1/sites
+
+# free preflight: would this crawl be allowed, and what does it cost?
+curl "${origin}/v1/authorize?url=https://harbourline.example/rates/jebel-ali-chennai-40ft" \\
+  -H "Authorization: Bearer $SETLQ_KEY" -H "Setlq-Purpose: search"
+
+# crawl it: charged at the site's price, returns the page + a receipt
+curl "${origin}/v1/crawl?url=https://harbourline.example/rates/jebel-ali-chennai-40ft" \\
+  -H "Authorization: Bearer $SETLQ_KEY" -H "Setlq-Purpose: search"
+
+# sites with their own connector: request the site directly
+curl https://their-site.com/pricing -H "Setlq-Key: $SETLQ_KEY" -H "Setlq-Purpose: answer"
+
+# cited answer, priced by the site that answers
+curl -X POST ${origin}/v1/answer -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer $SETLQ_KEY" -d '{"question":"Spot rate Jebel Ali to Chennai?"}'
+
+# 402 = pay or top up · 403 = site licence or your spending rules say no · 200 = charged, receipt attached
+
+# MCP: use Setlq as tools from any MCP client (Streamable HTTP)
+#   url: ${origin}/mcp   header: Authorization: Bearer $SETLQ_KEY
+#   tools: setlq_list_sites, setlq_authorize, setlq_crawl, setlq_answer, setlq_balance
+curl -X POST ${origin}/mcp -H "Content-Type: application/json" -H "Authorization: Bearer $SETLQ_KEY" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`;
+}
+
+async function loadProof() {
+  $('proof').textContent = 'Asking Stripe…';
+  const r = await api('/api/proof');
+  if (r.status !== 200) { $('proof').textContent = r.body.error || 'Could not reach Stripe.'; return; }
+  const p = r.body, c = (v) => `$${((v || 0) / 100).toFixed(2)}`;
+  const row = (k, v) => `<div class="kv"><span>${k}</span><span>${v}</span></div>`;
+  let html = row('Credit grant balance', p.credit_balance_cents != null ? c(p.credit_balance_cents) : '—');
+  (p.grants || []).forEach((g) => { html += row(`<span class="tag" style="margin-right:6px">${g.category === 'promotional' ? 'FREE' : 'PAID'}</span>${esc(g.name)}`, c(g.cents)); });
+  if (p.subscription) {
+    html += row('Metered pages', `${(p.metered_page_mills || 0).toLocaleString()} mills`);
+    html += row('Metered answers', `${(p.metered_answer_mills || 0).toLocaleString()} mills`);
+    if (p.invoice) {
+      html += row('Upcoming invoice usage', c(p.invoice.subtotal));
+      html += row('Covered by credits', `−${c(p.invoice.credits)}`);
+      html += row('Amount due', c(p.invoice.amount_due));
+    }
+    html += `<div class="muted" style="font-size:12px;margin-top:6px">Meter totals catch up a minute or two after each read (Stripe aggregates usage asynchronously). Subscription ${esc(p.subscription)}.</div>`;
+  }
+  $('proof').innerHTML = html;
+}
+
+// ---- research agent ----
+const term = $('term');
+const say = (html) => { term.innerHTML += html + '\n'; term.scrollTop = term.scrollHeight; };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// A paid call. If credit ran out but auto top-up is on, the server charges the saved card: wait and retry once.
+async function buy(path, opts) {
+  let r = await api(path, opts);
+  if (r.status === 402 && r.body.auto_topup) {
+    say(`<span class="x">402</span> <span class="d">low credit · auto top-up: ${esc(r.body.auto_topup)}</span>`);
+    await wait((r.body.retry_after_seconds || 3) * 1000 + 800);
+    r = await api(path, opts);
+    if (r.status === 200) say('<span class="b">credit added</span> <span class="d">· retrying</span>');
+  }
+  return r;
+}
+async function runAgent() {
+  $('runBtn').disabled = true;
+  term.innerHTML = '';
+  const task = $('task').value.trim() || 'Freight rates Jebel Ali to Chennai';
+  const purpose = $('purpose').value;
+  say(`<span class="b">▸ task</span> ${esc(task)} <span class="d">· purpose ${purpose}</span>`);
+  const net = await (await fetch('/v1/sites')).json();
+  const pages = net.sites.flatMap((s) => s.pages.map((p) => ({ ...p, site: s.name })));
+  say(`<span class="d">GET /v1/sites → ${net.sites.length} sites, ${pages.length} paid pages listed (free)</span>`);
+  const words = task.toLowerCase().match(/[a-z0-9]{3,}/g) || [];
+  const scored = pages.map((p) => ({ p, s: words.filter((w) => (p.title + ' ' + p.url).toLowerCase().includes(w)).length })).sort((a, b) => b.s - a.s);
+  const picks = scored.slice(0, 3).map((x) => x.p);
+  let spent = 0;
+  for (const p of picks) {
+    await wait(250);
+    const pre = await api(`/v1/authorize?url=${encodeURIComponent(p.url)}&purpose=${purpose}`);
+    say(`<span class="d">preflight ${esc(p.site)} · ${esc(p.url.replace('https://', ''))}</span>`);
+    for (const c of pre.body.checks || []) { await wait(70); say(`<span class="d">  ${c.ok ? '✓' : '✕'} ${c.step}: ${esc(c.detail)}</span>`); }
+    if (pre.body.decision === 'denied') { say(`<span class="x">403</span> ${esc(pre.body.message)} <span class="d">· skipped, nothing charged</span>`); continue; }
+    const r = await buy(`/v1/crawl?url=${encodeURIComponent(p.url)}`, { headers: { 'setlq-purpose': purpose } });
+    if (r.status === 402) {
+      say(`<span class="x">402 Payment Required</span> ${esc(p.site)} · price ${money(r.body.price_usd)} · balance ${money(r.body.balance_usd ?? 0)}`);
+      say(`<span class="d">  agent paused: top up to continue (buttons on the left)</span>`);
+      $('runBtn').disabled = false;
+      refresh();
+      return;
+    }
+    if (r.status !== 200) { say(`<span class="x">${r.status}</span> ${esc(r.body.message || r.body.error)}`); continue; }
+    const rc = r.body.receipt;
+    if (rc) { spent += rc.price_usd; say(`<span class="b">200 · −${money(rc.price_usd)}</span> ${esc(rc.site.name)} ${flag(rc.site.country)} · ${esc(rc.tier)} · receipt ${esc(rc.id)}${rc.cross_border ? ' · cross-border' : ''}`); }
+    else say(`<span class="b">200 · free</span> ${esc(p.site)} · no paid rule for this path`);
+    say(`<span class="d">  ${esc(r.body.page.summary)}</span>`);
+    if (r.body.asset) say(`<span class="d">  ${r.body.asset.type === 'video' ? '▶ video' : '▣ image'} ${esc(r.body.asset.duration || r.body.asset.resolution || '')} · file link valid ${r.body.asset.expires_in_seconds / 60} min</span>`);
+  }
+  await wait(250);
+  const a = await buy('/v1/answer', { method: 'POST', body: JSON.stringify({ question: task }), headers: { 'setlq-purpose': purpose === 'training' ? 'training' : 'answer' } });
+  if (a.status === 402) {
+    say(`<span class="x">402 Payment Required</span> cited answer · price ${money(a.body.price_usd)} · balance ${money(a.body.balance_usd ?? 0)}`);
+  } else if (a.status === 403) {
+    say(`<span class="x">403</span> cited answer: ${esc(a.body.message)}`);
+  } else if (a.status === 200) {
+    spent += a.body.charged_usd;
+    say(`<span class="b">200 · −${money(a.body.charged_usd)}</span> cited answer from ${esc(a.body.receipt.site.name)} · ${esc(a.body.generated_by)}`);
+    say(esc(a.body.answer));
+    if (a.body.receipt.ai) { const x = a.body.receipt.ai; spent += x.billed_usd; say(`<span class="d">  AI tokens ${x.input_tokens}+${x.output_tokens} (${esc(x.model)}) · wholesale $${x.wholesale_usd} + ${x.markup_pct}% markup → −${money(x.billed_usd)} · Stripe meter ${esc(x.meter_event)}</span>`); }
+    a.body.citations.forEach((c) => say(`<span class="d">  [${c.n}] ${esc(c.title)} · ${esc(c.url)}</span>`));
+  }
+  say(`<span class="b">▸ done</span> spent ${money(spent)} · balance ${money(a.body.balance_usd ?? 0)}`);
+  $('runBtn').disabled = false;
+  refresh();
+  setTimeout(loadProof, 4000);
+}
+
+// ---- billing: modes, plans, refunds, holds, scenarios ----
+function renderBilling() {
+  const post = me.billing_mode === 'postpaid';
+  $('modePrepaid').classList.toggle('on', !post); $('modePostpaid').classList.toggle('on', post);
+  $('modePill').textContent = post ? `Postpaid · ${money(me.owed_usd, 2)} this month` : 'Prepaid';
+  $('credLine').textContent = `${me.welcome_usd ? money(me.welcome_usd, 0) + ' free at signup' : 'Free and plan credits'}${me.plan ? ` + ${me.plan.name} credits` : ''}. Always used first.`;
+  if (document.activeElement !== $('ppLimit')) $('ppLimit').value = me.postpaid_limit_usd;
+  $('settleBtn').hidden = !post;
+  $('modeNote').textContent = post
+    ? `Usage beyond your credits goes on this month's Stripe invoice, up to ${money(me.postpaid_limit_usd, 0)}. "Close the month now" makes Stripe invoice it today and charge ${me.card ? me.card.brand.toUpperCase() + ' •••• ' + me.card.last4 : 'your card'}.`
+    : 'Postpaid saves a card with Stripe Checkout (setup mode, no charge). At month end Stripe invoices metered usage, applies your credit grants, and charges the card for the rest.';
+  const cur = me.plan?.id || 'payg';
+  document.querySelectorAll('.plan').forEach((el) => el.classList.toggle('on', el.dataset.plan === cur));
+  document.querySelectorAll('[data-buy]').forEach((b) => { b.hidden = !!me.plan; });
+  $('planNow').textContent = me.plan ? `${me.plan.name}${me.plan.seats > 1 ? ` · ${me.plan.seats} seats` : ''} · ${me.plan.status}` : 'Pay as you go';
+  if (me.plan?.id === 'team') { $('seats').value = me.plan.seats; const b = document.querySelector('[data-plan="team"] .row'); b.querySelector('button').hidden = false; b.querySelector('button').textContent = 'Change seats'; }
+  $('frozenPill').hidden = !me.frozen;
+  loadPayments();
+}
+async function loadPayments() {
+  const r = await api('/api/payments'); if (r.status !== 200) return;
+  const { topups, holds, disputes } = r.body;
+  $('pays').innerHTML = topups.map((t, i) => {
+    const left = t.mills - (t.refunded_mills || 0);
+    return `<tr style="--i:${i}"><td><span class="mono" style="font-size:12px">${esc(t.ref.slice(0, 14))}…</span><div class="muted" style="font-size:11.5px">${esc(t.source || 'checkout')} · ${ago(t.created_at)}${t.currency ? ' · ' + t.currency.toUpperCase() : ''}</div></td><td class="mono">${mills(t.mills, 2)}</td><td class="mono">${t.refunded_mills ? mills(t.refunded_mills, 2) : '—'}</td>
+      <td style="white-space:nowrap">${left >= 500 ? `<button class="btn ghost small" data-refund="${esc(t.ref)}" type="button">Refund</button> <button class="btn ghost small" data-refund="${esc(t.ref)}" data-part="1" type="button">$1</button>` : ''}</td></tr>`;
+  }).join('') || '<tr><td colspan="4" class="muted">No payments yet.</td></tr>';
+  const open = holds.find((h) => h.status === 'authorized');
+  $('holdBtn').hidden = !!open;
+  $('holds').innerHTML = holds.slice(0, 3).map((h) => `<div class="hold"><span><span class="tag">${h.status.toUpperCase()}</span> ${mills(h.mills, 2)} hold${h.captured_mills ? ` · captured ${mills(h.captured_mills, 2)}` : ''}</span>${h.status === 'authorized' ? `<button class="btn small" data-capture="${h.id}" type="button">Finish job: capture what was used</button>` : `<span class="muted mono" style="font-size:11.5px">${esc(h.id.slice(0, 16))}…</span>`}</div>`).join('');
+  $('disputes').innerHTML = disputes.map((d) => `<div class="hold"><span><span class="tag block">DISPUTE</span> ${(d.amount / 100).toFixed(2)} ${d.currency.toUpperCase()} · ${esc(d.reason || '')}</span><span class="muted" style="font-size:12px">${esc(d.status)} · evidence: ${esc(d.evidence || '')}</span></div>`).join('');
+}
+const SCEN = [['success', 'Succeeds'], ['insufficient_funds', 'Insufficient funds'], ['expired_card', 'Expired card'], ['incorrect_cvc', 'Wrong CVC'], ['radar_block', 'Radar block'], ['three_d_secure', '3D Secure'], ['dispute', 'Dispute']];
+$('scen').innerHTML = SCEN.map(([k, l]) => `<button class="btn ghost small" data-scen="${k}" type="button">${l}</button>`).join('');
+let stripeJs = null;
+async function stripeClient() {
+  if (stripeJs) return stripeJs;
+  const cfg = await (await fetch('/api/config')).json();
+  await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://js.stripe.com/v3/'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+  return (stripeJs = Stripe(cfg.publishable_key));
+}
+const scenSay = (html) => { $('scenOut').innerHTML = html; };
+document.addEventListener('click', async (ev) => {
+  const t = ev.target.closest('button'); if (!t) return;
+  if (t.dataset.scen) {
+    document.querySelectorAll('[data-scen]').forEach((b) => (b.disabled = true));
+    scenSay(`<span class="d">Charging $5 with the "${esc(t.textContent)}" test card…</span>`);
+    let r = await api('/api/scenario', { method: 'POST', body: JSON.stringify({ scenario: t.dataset.scen }) });
+    let o = r.body.result || { outcome: 'error', message: r.body.error };
+    if (o.outcome === 'requires_action') {
+      scenSay('<span class="y">3D Secure: the bank asks the cardholder to confirm. Opening the Stripe pop-up…</span>');
+      try { const st = await stripeClient(); const res = await st.handleNextAction({ clientSecret: o.client_secret }); if (res.error) o = { outcome: 'declined', message: res.error.message };
+        else { r = await api('/api/scenario', { method: 'POST', body: JSON.stringify({ scenario: o.pi }) }); o = r.body.result || o; if (o.outcome === 'succeeded') o.message = 'Authenticated with 3D Secure. $5 of credit added.'; } }
+      catch (e) { o = { outcome: 'error', message: 'Could not load Stripe.js' }; }
+    }
+    const good = o.outcome === 'succeeded';
+    scenSay(`<span class="${good ? 'g' : 'r'}">${esc(o.outcome.toUpperCase())}${o.code ? ' · ' + esc(o.code) : ''}</span>\n${esc(o.message || '')}${o.setlq ? '\n<span class="d">Setlq: ' + esc(o.setlq) + '</span>' : ''}`);
+    document.querySelectorAll('[data-scen]').forEach((b) => (b.disabled = false));
+    refresh();
+  }
+  if (t.dataset.refund) {
+    const part = t.dataset.part ? 1 : null;
+    if (!confirm(part ? 'Refund $1 of this payment to the card?' : 'Refund all unspent credit from this payment to the card?')) return;
+    t.disabled = true;
+    const r = await api('/api/refund', { method: 'POST', body: JSON.stringify({ ref: t.dataset.refund, amount_usd: part }) });
+    if (r.status !== 200) { t.disabled = false; return toast(r.body.error || 'Refund failed'); }
+    toast(`Refunded ${mills(r.body.refund.mills, 2)}${r.body.refund.partial ? ' (partial)' : ''}: ${(r.body.refund.amount / 100).toFixed(2)} ${r.body.refund.currency.toUpperCase()} back to the card.`, 5000);
+    refresh(); setTimeout(loadProof, 1200);
+  }
+  if (t.dataset.capture) {
+    t.disabled = true;
+    const r = await api(`/api/hold/${t.dataset.capture}/capture`, { method: 'POST' });
+    if (r.status !== 200) { t.disabled = false; return toast(r.body.error || 'Capture failed'); }
+    const h = r.body.hold;
+    toast(h.captured_mills ? `Captured ${mills(h.captured_mills, 2)}, released ${mills(h.released_mills, 2)}.` : 'Nothing used: the whole hold was released.', 5000);
+    refresh();
+  }
+  if (t.dataset.buy) {
+    t.disabled = true;
+    if (me.plan?.id === 'team' && t.dataset.buy === 'team') {
+      const r = await api('/api/plan/seats', { method: 'POST', body: JSON.stringify({ seats: Number($('seats').value) }) });
+      t.disabled = false; if (r.status !== 200) return toast(r.body.error || 'Could not change seats');
+      toast(`Team plan now ${r.body.plan.seats} seats. Stripe prorates the change.`); return refresh();
+    }
+    const r = await api('/api/plan', { method: 'POST', body: JSON.stringify({ plan: t.dataset.buy, seats: Number($('seats').value) }) });
+    if (r.body.url) location.href = r.body.url; else { t.disabled = false; toast(r.body.error || 'Could not start Checkout'); }
+  }
+});
+$('modePrepaid').onclick = async () => {
+  if (me.billing_mode !== 'postpaid') return;
+  const r = await api('/api/billing/mode', { method: 'POST', body: JSON.stringify({ mode: 'prepaid' }) });
+  if (r.status !== 200) return toast(r.body.error || 'Could not switch'); toast('Prepaid: crawls draw your credit; 402 when it runs out.'); refresh();
+};
+$('modePostpaid').onclick = async () => {
+  $('modePostpaid').disabled = true;
+  const r = await api('/api/billing/mode', { method: 'POST', body: JSON.stringify({ mode: 'postpaid', limit_usd: Number($('ppLimit').value) }) });
+  $('modePostpaid').disabled = false;
+  if (r.body.url) { location.href = r.body.url; return; }
+  if (r.status !== 200) return toast(r.body.error || 'Could not switch');
+  toast(`Postpaid on, limit ${money(Number($('ppLimit').value), 0)}. Usage beyond credits is invoiced monthly.`); refresh();
+};
+$('ppLimit').onchange = () => { if (me.billing_mode === 'postpaid') $('modePostpaid').click(); };
+$('settleBtn').onclick = async () => {
+  $('settleBtn').disabled = true;
+  const r = await api('/api/billing/settle', { method: 'POST' });
+  $('settleBtn').disabled = false;
+  if (r.status !== 200) return toast(r.body.error || 'Could not close the month');
+  const i = r.body.invoice;
+  toast(`Stripe invoice ${i.number || i.id}: ${i.status}, ${(i.paid_cents / 100).toFixed(2)} charged${i.settled_mills ? `, ${mills(i.settled_mills, 2)} settled` : ''}.`, 6000);
+  refresh(); setTimeout(loadProof, 1200);
+};
+$('aiReview').onclick = async () => {
+  const b = $('aiReview'); b.disabled = true; b.textContent = 'Reviewing…';
+  const r = await api('/api/agent/ai-review', { method: 'POST' });
+  b.disabled = false; b.textContent = 'AI review of my spending';
+  if (r.status !== 200) return toast(r.body.error || 'Review failed');
+  const v = r.body.review, sg = v.suggested;
+  $('aiOut').hidden = false;
+  $('aiOut').innerHTML = `<div class="ai-card"><div class="row" style="justify-content:space-between"><b>Risk: ${esc(v.risk)}</b><span class="muted mono" style="font-size:11px">${esc(v.generated_by || '')}</span></div>
+    <div style="font-size:13.5px">${esc(v.summary || '')}</div><ul>${(v.findings || []).map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
+    <div class="mono" style="font-size:12.5px">Suggested: cap ${money(sg.max_per_crawl_usd)} · budget ${money(sg.daily_budget_usd, 2)}/day · ${sg.purposes.join(', ')}</div>
+    <div class="muted" style="font-size:12px">${esc(v.why || '')}</div><button class="btn small" id="aiApply" type="button">Apply these rules</button></div>`;
+  $('aiApply').onclick = async () => {
+    const r2 = await api('/api/agent/mandate', { method: 'PUT', body: JSON.stringify({ max_per_crawl_usd: sg.max_per_crawl_usd, daily_budget_usd: sg.daily_budget_usd, purposes: sg.purposes }) });
+    if (r2.status !== 200) return toast(r2.body.error || 'Could not apply');
+    $('aiOut').hidden = true; toast('AI-suggested rules applied.'); refresh();
+  };
+};
+fetch('/v1/sites').then((r) => r.json()).then((n) => { $('tSite').innerHTML += n.sites.map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join(''); });
+$('tMake').onclick = async () => {
+  const r = await api('/api/agent/spend-token', { method: 'POST', body: JSON.stringify({ max_usd: Number($('tMax').value), site_id: $('tSite').value || null }) });
+  if (r.status !== 200) return toast(r.body.error || 'Could not make a token');
+  $('tOut').hidden = false;
+  $('tOut').innerHTML = `<span class="mono" style="flex:1;font-size:11.5px;word-break:break-all">${esc(r.body.spend_token)}</span><button class="btn ghost small" type="button" id="tCopy">Copy</button>`;
+  $('tCopy').onclick = () => { navigator.clipboard.writeText(r.body.spend_token); toast('Token copied. It works once.'); };
+  toast(`Single-use token: up to ${money(r.body.max_usd)} on ${r.body.site}, 15 minutes.`);
+};
+$('holdBtn').onclick = async () => {
+  $('holdBtn').disabled = true;
+  const r = await api('/api/hold', { method: 'POST', body: JSON.stringify({ amount_usd: 20 }) });
+  $('holdBtn').disabled = false;
+  if (r.status !== 200) return toast(r.body.error || 'Hold failed');
+  toast('$20 authorized on your card (not charged). Run the agent, then capture what it used.', 5000); refresh();
+};
+
+// ---- actions ----
+document.querySelectorAll('[data-pack]').forEach((b) => b.onclick = async () => {
+  b.disabled = true;
+  const r = await api('/api/checkout', { method: 'POST', body: JSON.stringify({ pack: Number(b.dataset.pack) }) });
+  if (r.body.url) location.href = r.body.url;
+  else { b.disabled = false; toast(r.body.error || 'Checkout failed'); }
+});
+$('runBtn').onclick = runAgent;
+$('autoSel').onchange = async () => {
+  const r = await api('/api/autotopup', { method: 'POST', body: JSON.stringify({ pack: Number($('autoSel').value) }) });
+  if (r.status !== 200) { toast(r.body.error || 'Could not change auto top-up'); return refresh(); }
+  toast(Number($('autoSel').value) ? 'Auto top-up on. Your agent will not stall on 402.' : 'Auto top-up off.');
+  refresh();
+};
+$('portalBtn').onclick = async () => {
+  $('portalBtn').disabled = true;
+  const r = await api('/api/portal', { method: 'POST' });
+  if (r.body.url) location.href = r.body.url; else { $('portalBtn').disabled = false; toast(r.body.error || 'Portal unavailable'); }
+};
+$('proofBtn').onclick = loadProof;
+$('mSave').onclick = async () => {
+  const purposes = [...document.querySelectorAll('#mPurp input:checked')].map((i) => i.value);
+  const r = await api('/api/agent/mandate', { method: 'PUT', body: JSON.stringify({ max_per_crawl_usd: Number($('mCap').value), daily_budget_usd: Number($('mDay').value), purposes }) });
+  if (r.status !== 200) return toast(r.body.error || 'Could not save rules');
+  $('mSave').blur(); toast('Spending rules saved. They apply to the next crawl.'); refresh();
+};
+$('copyKey').onclick = async () => {
+  if (key) { navigator.clipboard.writeText(key); return toast('Key copied'); }
+  if (!confirm('Make a new API key? The old key stops working at once.')) return;
+  const r = await api('/api/agent/key', { method: 'POST' });
+  key = r.body.api_key;
+  $('keyText').textContent = key; $('copyKey').textContent = 'Copy';
+  $('keyNote').textContent = 'Copy it now: it is shown only once.';
+};
+
+// returning from Checkout
+const qs = new URLSearchParams(location.search);
+(async () => {
+  await refresh();
+  if (qs.get('paid')) {
+    const r = await api('/api/checkout/confirm', { method: 'POST', body: JSON.stringify({ session_id: qs.get('paid') }) });
+    if (r.body.credited) toast(`Payment received: ${mills(r.body.credited, 2)} of credit added.`);
+    else if (r.body.postpaid) toast('Card saved. Postpaid is on: usage beyond your credits is invoiced monthly.', 5000);
+    else if (r.body.plan) toast(`${r.body.plan === 'team' ? 'Team' : 'Pro'} plan started${r.body.status === 'trialing' ? ' with a free trial' : ''}. Crawl credits added.`, 5000);
+    else if (r.body.already) toast('Payment received. Credits are in your balance.');
+    history.replaceState(null, '', '/agent');
+    await refresh();
+    setTimeout(loadProof, 1500);
+  } else if (qs.get('canceled')) {
+    toast('Checkout canceled. No charge was made.');
+    history.replaceState(null, '', '/agent');
+  } else loadProof();
+})();
+live((e) => {
+  if (!me) return;
+  if (e.type === 'topup' && e.agent_id === me.id) { toast(`${e.source === 'auto' ? 'Auto top-up' : 'Payment'}: ${mills(e.mills, 2)} credit granted in Stripe.`); refresh(); setTimeout(loadProof, 1500); }
+  if (['dispute', 'refund', 'hold', 'plan', 'plan_status', 'postpaid', 'settled'].includes(e.type) && e.agent_id === me.id) { if (e.type === 'dispute') toast(`Dispute ${e.status}: account paused, ${e.receipts ?? ''} receipts sent to Stripe as evidence.`, 7000); refresh(); }
+  if (e.type === 'auto_topup_failed' && e.agent_id === me.id) { toast(`Auto top-up declined (${e.reason}). Turned off; top up with Checkout.`, 6000); refresh(); }
+});
+</script>
+</body>
+</html>

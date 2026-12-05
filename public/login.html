@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log in · Setlq</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+<link rel="stylesheet" href="/css/app.css">
+<script src="/js/common.js"></script>
+</head>
+<body>
+<header id="nav"></header>
+<main class="auth">
+  <section class="auth-art" aria-label="Setlq">
+    <div class="in">
+      <h2><span class="sheen">Welcome back.</span></h2>
+      <p>Log in to see what AI agents paid your site today, or to top up your agent and keep it reading.</p>
+      <ul><li>Site owners: connector, paid paths, prices, live 402s</li><li>Agents: credit, spending rules, auto top-up, receipts</li><li>Payments by Stripe, test mode</li></ul>
+    </div>
+  </section>
+  <section class="auth-form">
+    <form id="form" novalidate>
+      <div class="kicker">Log in</div>
+      <h1>Log in to Setlq</h1>
+      <div class="err" id="err" hidden role="alert"></div>
+      <div><label for="email">Work email</label><input id="email" type="email" autocomplete="email" required placeholder="you@company.com"></div>
+      <div><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required minlength="8" placeholder="At least 8 characters"></div>
+      <button class="btn" id="go" type="submit">Log in</button>
+      <div class="or">or try it first</div>
+      <div class="two-col"><button class="btn ghost" type="button" data-demo="site">Demo site owner</button><button class="btn ghost" type="button" data-demo="agent">Demo agent</button></div>
+      <p class="muted" style="margin:0;font-size:14px">New to Setlq? <a href="/signup">Create an account</a></p>
+    </form>
+  </section>
+</main>
+<script>
+nav('/login');
+const $ = (id) => document.getElementById(id);
+const next = new URLSearchParams(location.search).get('next');
+const safeNext = (n, fallback) => (n && /^\/[a-z]/.test(n) && !n.startsWith('//') ? n : fallback);
+const fail = (m) => { $('err').textContent = m; $('err').hidden = false; };
+async function post(url, body) {
+  const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  return { ok: r.ok, body: await r.json().catch(() => ({})) };
+}
+$('form').onsubmit = async (e) => {
+  e.preventDefault();
+  $('err').hidden = true;
+  if (!$('email').value || !$('password').value) return fail('Enter your email and password.');
+  $('go').disabled = true;
+  const r = await post('/api/auth/login', { email: $('email').value, password: $('password').value });
+  $('go').disabled = false;
+  if (!r.ok) return fail(r.body.error || 'Could not log in.');
+  location.href = safeNext(next, r.body.next);
+};
+document.querySelectorAll('[data-demo]').forEach((b) => b.onclick = async () => {
+  b.disabled = true;
+  const r = await post('/api/auth/demo', { role: b.dataset.demo });
+  b.disabled = false;
+  if (!r.ok) return fail(r.body.error || 'Demo is not available.');
+  location.href = r.body.next;
+});
+</script>
+</body>
+</html>

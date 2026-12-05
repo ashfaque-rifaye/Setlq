@@ -1,0 +1,20 @@
+{
+  "name": "setlq",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Setlq: pay-per-crawl for AI agents, billed with Stripe",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env --no-warnings=ExperimentalWarning server.js",
+    "agent": "node --env-file-if-exists=.env scripts/demo-agent.mjs"
+  },
+  "engines": {
+    "node": ">=22.5"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "express": "^4.22.3",
+    "stripe": "^23.2.0"
+  }
+}
